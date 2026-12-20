@@ -27,7 +27,7 @@ preprint [Kusner's Conjecture in ℓ₁⁵ and ℓ₁⁶](https://doi.org/10.528
 
 The `Midset.lean` helper, low-dimensional (`d <= 4`) SAT/LRAT certificate
 pipeline, and `Audit.lean` / `lint_project.py` verification harness were
-extracted from the author's Apache-2.0 repository
+extracted from Josh Fitzhugh's Apache-2.0 repository
 [`FitzhughFarnsworth`](https://github.com/speadskater/FitzhughFarnsworth) into
 this standalone package.
 

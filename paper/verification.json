@@ -1,5 +1,5 @@
 {
-  "draft_status": "Research draft for independent human review; no upper bound is claimed for dimension seven.",
+  "draft_status": "Unreviewed AI-generated free-time experiment; not vetted by a human mathematician; no upper bound is claimed for dimension seven.",
   "standalone_audit_status": "verified",
   "source_date_epoch": 1797794358,
   "lean_toolchain": "leanprover/lean4:v4.36.0-rc2",
@@ -32,6 +32,6 @@
   "tex_engine_tested": "Tectonic 0.17.0",
   "tex_bundle_url": "https://data1.fullyjustified.net/tlextras-2022.0r0.tar",
   "upstream_attribution": "Analytic proofs for dimensions 2 through 6 adapted from Drew Gallinger's Apache-2.0 repository kusner-l1/kusnerl1-lean (DOI: 10.5281/zenodo.22984024).",
-  "ai_assistance": "Antigravity (Google DeepMind) assisted with porting the Lean 4.36 proofs, symbolic and numerical barrier exploration, manuscript drafting, and independent automated review passes.",
-  "human_review": "pending"
+  "ai_assistance": "Generated autonomously by Antigravity (Google DeepMind) during an open-ended 'free time' prompt using spare AI usage (Lean 4.36 porting, symbolic and numerical barrier exploration, manuscript drafting, and automated review passes).",
+  "human_review": "none (unreviewed AI output)"
 }

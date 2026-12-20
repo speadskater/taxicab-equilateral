@@ -1,5 +1,11 @@
 # Equilateral Sets in Taxicab Space (`taxicab-equilateral`)
 
+> [!WARNING]
+> **Unreviewed AI Free-Time Experiment:** This repository was generated when an AI coding agent (Antigravity) was given extra AI usage and prompted with "free time" to pick a project on its own. It has **not** been vetted or mathematically reviewed by the repository maintainer, and is published openly only to see if anything useful comes out of it.
+>
+> - **What is machine-checked:** The Lean 4 proofs of `e(l_1^d) = 2d` for `1 <= d <= 6` are verified by Lean's kernel (combining `d <= 4` SAT/LRAT proofs from [`FitzhughFarnsworth`](https://github.com/speadskater/FitzhughFarnsworth) with `d = 2..6` analytic proofs adapted from Drew Gallinger's [`kusnerl1-lean`](https://github.com/kusner-l1/kusnerl1-lean)).
+> - **What is NOT vetted or proved:** Nothing past dimension 6 is formalized in Lean. Kusner's conjecture for `d = 7` (`e(l_1^7) = 14`) and general `n` remains open. The 28-page barrier study PDF, its pen-and-paper theorems/propositions, and the Rust/Python barrier scripts are unreviewed AI-generated research drafts and may contain errors.
+
 Formal Lean 4 verification of the exact equilateral dimension of
 finite-dimensional taxicab (`l_1`) space through dimension six,
 `e(l_1^d) = 2d` for `1 <= d <= 6`, paired with a self-contained mathematical
@@ -83,7 +89,7 @@ Every claim in this repository is assigned to one of four distinct tiers:
 | Tier | Scope | Verification status |
 | --- | --- | --- |
 | 1. Lean 4 kernel-verified | `e(l_1^d) = 2d` for `1 <= d <= 6`, LRAT order certificates (`d = 2..4`), analytic proofs (`d = 2..6`), infinite-set bounds | **Verified**: 39 modules, 7,162 build jobs, 0 warnings, 69,663 declarations audited (27 outside `TaxicabEquilateral`), only `propext`, `Classical.choice`, `Quot.sound` |
-| 2. Proved math draft (human review pending) | Propositions 1-4 and Theorems 1-3 in [`paper/kusner-taxicab-barrier.tex`](paper/kusner-taxicab-barrier.tex) | Drafted and audited internally; pending independent human review |
+| 2. Unreviewed AI math draft (not human-vetted) | Propositions 1-4 and Theorems 1-3 in [`paper/kusner-taxicab-barrier.tex`](paper/kusner-taxicab-barrier.tex) | AI-drafted and automated-checked only; not vetted by a human mathematician |
 | 3. Duality-certified SDP / matrix checks (fixed instances) | Module 1 discrete Picone SDPs (11 cases), Module 3 block matrices (`n <= 30`) | Fixed-instance double-precision primal-dual gap `< 1e-11` (Module 1) / `< 1e-6` (Module 4); full Jacobi eigendecomposition check `lambda_max <= 1 + 4.44e-16` |
 | 4. Uncertified grid scans & heuristic lower bounds | Module 2 `n = 5..100` & `n = 7, m = 16` scans; Module 1 discretized continuous checks; Module 4 swap-ascent over `(11!)^k` | Floating-point scans (not interval-arithmetic proofs) and heuristic permutation lower bounds (not certified global maxima) |
 
@@ -217,11 +223,11 @@ multiply-defined label.
 
 Released under the [Apache License, Version 2.0](LICENSE).
 
-- **Author:** Josh Fitzhugh (2026).
+- **Repository maintainer / publisher:** Josh Fitzhugh (2026). Published as an unreviewed AI free-time output; Josh Fitzhugh does not claim human authorship or mathematical verification of the dimension-7 / general-n draft.
 - **Provenance (`FitzhughFarnsworth`):** The `TaxicabEquilateral/Midset.lean`
   helper, the `d <= 4` finite-order SAT/LRAT certificate pipeline, and the
-  `Audit.lean` / `lint_project.py` verification harness were extracted from the
-  author's Apache-2.0 repository
+  `Audit.lean` / `lint_project.py` verification harness were extracted from
+  Josh Fitzhugh's Apache-2.0 repository
   [`speadskater/FitzhughFarnsworth`](https://github.com/speadskater/FitzhughFarnsworth)
   into this standalone package.
 - **Upstream attribution:** The 14 analytic proof modules under
@@ -235,7 +241,8 @@ Released under the [Apache License, Version 2.0](LICENSE).
   `e(l_1^3) = 6`, and Koolen, Laurent, and Schrijver (2000) for `e(l_1^4) = 8`
   (see [`paper/references.bib`](paper/references.bib) and
   [`docs/EQUILATERAL.md`](docs/EQUILATERAL.md)).
-- **AI assistance:** Antigravity (Google DeepMind) assisted with porting the
-  Lean 4.36 proofs, symbolic and numerical barrier exploration, manuscript
-  drafting, and automated review passes. All Lean theorems are checked by the
-  Lean kernel.
+- **AI generation:** Generated autonomously by Antigravity (Google DeepMind)
+  during an open-ended "free time" prompt using spare AI usage (Lean 4.36
+  porting, symbolic and numerical barrier exploration, manuscript drafting, and
+  automated review passes). All Lean theorems for 1 <= d <= 6 are checked by
+  the Lean kernel; the rest is unreviewed by humans.

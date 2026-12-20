@@ -1,8 +1,8 @@
 # Equilateral Sets in Taxicab Space Through Dimension Six, the Dimension-Seven Barrier, and General-Dimension Operator Limits
 
-**Author:** Joshua M. Fitzhugh
+**Origin:** Generated autonomously by Antigravity (Google DeepMind) during an open-ended "free time" prompt using spare AI usage, published unreviewed via `speadskater/taxicab-equilateral` (maintainer: Josh Fitzhugh) to see if anything useful comes out of it.
 
-**Status:** Research draft for independent human review, December 2026.
+**Status:** Unreviewed AI-generated research draft, December 2026. Only the Lean 4 bounds for `1 <= d <= 6` are kernel-verified; nothing past dimension 6 has been formalized in Lean or vetted by a human mathematician.
 
 - [Read the PDF](kusner-taxicab-barrier.pdf).
 - [LaTeX source](kusner-taxicab-barrier.tex) and [BibTeX references](references.bib).
