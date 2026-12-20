@@ -1,0 +1,2119 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,longtable}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,patterns,calc}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{hyperref}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!45!black,
+  citecolor=blue!45!black,
+  urlcolor=blue!45!black,
+  pdftitle={Equilateral Sets in Taxicab Space Through Dimension Six, the Dimension-Seven Barrier, and General-Dimension Operator Limits},
+  pdfauthor={Joshua M. Fitzhugh}
+}
+\urlstyle{tt}
+\setlength{\emergencystretch}{2em}
+\numberwithin{equation}{section}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\lean}[1]{{\footnotesize\nolinkurl{#1}}}
+\newcommand{\pospart}[1]{\bigl(#1\bigr)_{+}}
+
+\title{Equilateral Sets in Taxicab Space Through Dimension Six,\\the Dimension-Seven Barrier, and General-Dimension Operator Limits}
+\author{Joshua M. Fitzhugh}
+\date{Research draft for review, December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Let $\ell_1^n$ denote $\R^n$ with the taxicab metric
+$\|x - y\|_1 = \sum_{j=1}^n |x_j - y_j|$,
+and let $e(\ell_1^n)$ be the maximum cardinality of an equilateral subset of
+$\ell_1^n$. Kusner conjectured that $e(\ell_1^n) = 2n$ for every positive
+integer $n$. Classical results established this bound for $n \le 4$, and a
+2026 preprint by Drew Gallinger established $e(\ell_1^5) = 10$ and
+$e(\ell_1^6) = 12$ via terminal clipping, reciprocal-weighted energy
+identities, and one-dimensional Dirichlet test functions, accompanied by a
+Lean~4 formalization (\texttt{kusnerl1-lean}).
+
+This paper serves three purposes. First, it summarizes an independent
+Lean~4.36 port and axiom audit of Gallinger's analytic proof in the standalone
+\texttt{TaxicabEquilateral} library, establishing $e(\ell_1^n) = 2n$ for
+all $1 \le n \le 6$ using only the three standard axioms of Lean. Second, it
+presents a self-contained analytical and computational investigation of why
+the decoupled one-dimensional Dirichlet method fails at $n = 7$ ($m = 15$)
+and how close tighter single-coordinate arguments come to closing that case.
+We derive a unified variational obstacle bound combining the endpoint and span
+constraints before averaging across coordinates. On a scanned floating-point
+grid, its Lagrangian dual reaches $1.934802 < 2$ at $n = 6$ and removes
+$86.6\%$ of the decoupled $n = 7$ excess (from $+0.253221$ to $+0.033894$,
+and $95.4\%$ to $+0.011536$ on the symmetric $u_- = u_+ = z$ slice).
+Four-distinct-slot disjointness combined with the continuous unified bound
+numerically eliminates the uniform-heavy subfamily on the scanned grid
+($\le 1.994001 < 2$). Together with a two-point sum-of-spans inequality,
+discrete Dirichlet step-size gaps (evaluated via multi-start swap-ascent over
+interior permutations), and a closed-form Hamming-parity anti-clustering bound,
+these refinements leave a narrow two-value $(2, M)$ regime above $2$
+($2.000918$ discrete lower bound at $M = 4.73$ with $k = 5$ points of mass
+$2$) and indicate via heuristic search a general one-dimensional adversarial
+barrier of at least $2.011876$ ($+0.011876$ above $2$), attained at the bimodal
+reciprocal-mass profile $\{2, 4.235\} \cup \{5\}^7 \cup \{10\}^6$.
+Third, it analyzes general-dimension and multi-coordinate operator limits:
+(i)~we prove exact discrete and continuous Picone strong duality showing zero
+duality gap between the single-coordinate semidefinite program (SDP) and the
+rank-1 concave-hull certificate (verified to gap $\le 8.92 \times 10^{-12}$
+across $11$ test instances); (ii)~we compute explicit single-coordinate upper
+bounds for $n = 5$--$100$ (beating Gallinger's decoupled bound from $n = 9$
+onward, reaching $363$ vs.\ $383$ at $n = 100$, and leaving a grid-scanned
+margin of $0.09184017$ below $15/7$ at $n = 7, m = 16$) while proving an
+asymptotic barrier $\frac{1}{2}\log n + \log 2 + \frac{1}{2} + o(1)$ per
+coordinate; (iii)~we prove an exact disjoint-block $k$-coordinate coupling
+phase boundary at $k/n \to 1/3$ (with asymptotic block trace
+$12 - 4\sqrt{6} \approx 2.202041 > 2$); and (iv)~we probe $k$-coordinate joint
+SDPs at $n = 7$ via multi-start swap-ascent, observing a heuristic collapse
+from $2.011017$ ($k = 1$, exact discrete concave-hull optimum $F^*$, whereas
+the Table~\ref{tab:adv} entry $2.011876$ evaluates the continuous profile
+$F_{\mathrm{cont}}$ on the discrete knots of the same mass vector with
+$T = 101.235$) to $1.996433$ ($k = 2$ paired), $1.843074$ ($k = 3$),
+$1.763708$ ($k = 4$), and $1.370220$ ($k = 7$). No upper bound is claimed or
+assumed for dimension seven.
+\end{abstract}
+
+\section{Introduction and Background}
+
+For an integer $n \ge 1$, the taxicab space $\ell_1^n$ is $\R^n$ equipped with
+the metric $\dist(x, y) = \sum_{j=1}^n |x_j - y_j|$. A subset
+$S \subseteq \ell_1^n$ is \emph{equilateral} if there exists a constant
+$\rho > 0$ such that $\dist(x, y) = \rho$ for all distinct $x, y \in S$.
+The \emph{equilateral dimension} $e(\ell_1^n) \in \N \cup \{\infty\}$ is the
+supremum of the cardinalities of all equilateral subsets of $\ell_1^n$.
+
+Rescaling by $\rho^{-1}$ normalizes any equilateral set to unit common
+distance. The $2n$ signed half-basis vectors
+$\{\pm \tfrac{1}{2} e_j : 1 \le j \le n\}$ are pairwise at unit taxicab
+distance, so $e(\ell_1^n) \ge 2n$ for all $n \ge 1$. Kusner conjectured
+that equality holds in every dimension (reported by Guy~\cite{guy1983}):
+\[
+  e(\ell_1^n) = 2n \qquad (n \ge 1).
+\]
+For $n = 1$, three distinct real numbers cannot share a positive common
+distance. Bandelt, Chepoi, and Laurent~\cite{bcl1998} proved $e(\ell_1^3) = 6$
+(and $e(\ell_1^2) = 4$ follows readily from elementary geometry), and Koolen,
+Laurent, and Schrijver~\cite{kls2000} proved $e(\ell_1^4) = 8$ using weighted
+nested cuts. In September~2026, Gallinger~\cite{gallinger2026} introduced a
+terminal-clipping and reciprocal-weighted Dirichlet energy argument that proves
+$e(\ell_1^5) = 10$ and $e(\ell_1^6) = 12$, accompanied by an Apache-2.0 Lean~4
+formalization~\cite{gallinger2026lean}.
+
+This paper separates clearly between four levels of epistemic status:
+\begin{enumerate}
+  \item \textbf{Machine-checked Lean~4 theorems} (Section~\ref{sec:verified}
+  and Table~\ref{tab:correspondence}): sharp bounds $e(\ell_1^n) = 2n$ for
+  $1 \le n \le 6$, including finiteness of arbitrary (not a priori finite)
+  equilateral subsets, checked by Lean~4.36.0-rc2 using only the three
+  standard axioms.
+  \item \textbf{Pen-and-paper theorems and propositions}
+  (Propositions~\ref{prop:obstacle}, \ref{prop:four-slot}, \ref{prop:two-span},
+  and~\ref{prop:anti-cluster}; Theorems~\ref{thm:picone}, \ref{thm:ndim},
+  and~\ref{thm:kblock}): inequalities and exact structural limits derived for
+  dimension seven and general $n$, stated with explicit proofs for human
+  review and not yet formalized in Lean.
+  \item \textbf{Duality-certified SDP instances} (Section~\ref{sec:ndim}):
+  fixed-instance primal log-det barrier semidefinite programs with
+  tight-eigenspace dual extraction and polish solved in pure Rust
+  (\texttt{analysis/\allowbreak ndim\_barrier/\allowbreak src/\allowbreak ndim\_barrier.rs})
+  with strictly dual-feasible certificates satisfying
+  $0 \le \mathrm{dual} - \mathrm{primal} < 10^{-11}$ (single-coordinate tests)
+  or $< 10^{-6}$ (multi-coordinate tests).
+  \item \textbf{Uncertified grid scans and heuristic permutation lower bounds}
+  (Sections~\ref{sec:obstacle}--\ref{sec:ndim}): reproducible floating-point
+  computations generated by
+  \texttt{analysis/\allowbreak analyze\_dim7\_barrier.py} and
+  \texttt{analysis/\allowbreak ndim\_barrier/\allowbreak src/\allowbreak ndim\_barrier.rs}.
+  Dense scans over $(M, z)$ and $(u_-, u_+)$ are not interval-arithmetic
+  proofs, and multi-start swap-ascent over coordinate orderings produces
+  valid lower bounds on $\max_\pi$, not certified global maxima over $11!$ or
+  $(11!)^k$ permutations.
+\end{enumerate}
+All novel claims in Sections~\ref{sec:obstacle}--\ref{sec:ndim} diagnose
+single-coordinate and $k$-coordinate operator barriers; no exclusion of $15$
+equilateral points in $\ell_1^7$ is claimed. Throughout, $\log$ denotes the
+natural logarithm.
+
+\section{Verified Analytic Proof Through Dimension Six}
+\label{sec:verified}
+
+This section summarizes the proof mechanism adapted from
+Gallinger~\cite{gallinger2026,gallinger2026lean} and verified in our
+Lean~4.36 library so that the barrier analysis in
+Sections~\ref{sec:obstacle}--\ref{sec:barrier} is completely self-contained.
+
+\subsection{Terminal Clipping and Star Metrics}
+
+Let $n \ge 2$, let $m = 2n + 1$, and suppose $x_1, \ldots, x_m \in \ell_1^n$
+satisfy $\dist(x_i, x_p) = 1$ for all $i \neq p$. For each coordinate
+$j \in \{1, \ldots, n\}$, sort the entries $(x_{1,j}, \ldots, x_{m,j})$ into
+nondecreasing order, let $\ell_j$ be the second-smallest entry and $h_j$ the
+second-largest entry (so $\ell_j \le h_j$), and define the clamped coordinate
+\[
+  y_{i,j} = \min\bigl(h_j, \max(\ell_j, x_{i,j})\bigr).
+\]
+This simultaneous \emph{terminal clipping} modifies at most two extremal
+labels per coordinate (one unique minimum and one unique maximum). Define the
+displacement $d_i = \sum_{j=1}^n |x_{i,j} - y_{i,j}| \ge 0$ and the induced
+radius $r_i = \tfrac{1}{2} - d_i$.
+
+Because no pair of distinct indices $(i, p)$ can both fall strictly below
+$\ell_j$ or both strictly above $h_j$, each coordinate satisfies
+$|y_{i,j} - y_{p,j}| = |x_{i,j} - x_{p,j}| - |x_{i,j} - y_{i,j}| - |x_{p,j} - y_{p,j}|$.
+Summing over $j$ gives the \emph{star metric} identity
+\begin{equation}\label{eq:star}
+  \dist(y_i, y_p) = r_i + r_p \qquad (i \neq p).
+\end{equation}
+The triangle inequality for three distinct indices implies $r_i \ge 0$.
+Moreover, at least two distinct clipped indices lie at $h_j$ and at least two
+lie at $\ell_j$. For any $i \in \{1, \ldots, m\}$, if $y_{i,j} < h_j$ then we
+can choose two distinct indices $a', b' \neq i$ with
+$y_{a',j} = y_{b',j} = h_j$; applying the triangle inequality to
+$(y_i, y_{a'}, y_{b'})$ via~\eqref{eq:star} yields
+$2(h_j - y_{i,j}) \le (r_i + r_{a'}) + (r_i + r_{b'}) - (r_{a'} + r_{b'}) = 2 r_i$,
+so $h_j - y_{i,j} \le r_i$ (which also holds trivially when $y_{i,j} = h_j$).
+Symmetrically, $y_{i,j} - \ell_j \le r_i$. Thus for any pair $(i, p)$ with
+$y_{i,j} \le y_{p,j}$, both $y_{p,j} - y_{i,j} \le h_j - y_{i,j} \le r_i$ and
+$y_{p,j} - y_{i,j} \le y_{p,j} - \ell_j \le r_p$, giving the clipped coordinate
+bound
+\begin{equation}\label{eq:coord-bound}
+  |y_{i,j} - y_{p,j}| \le \min(r_i, r_p)
+  \qquad (1 \le i, p \le m,\; 1 \le j \le n).
+\end{equation}
+By pigeonhole, at most $2n$ labels are moved across all $n$ coordinates, while
+$m = 2n + 1$, so at least one \emph{untouched} point $q$ satisfies $y_q = x_q$
+and $r_q = \tfrac{1}{2}$. For any $i \neq q$, combining~\eqref{eq:star}
+and~\eqref{eq:coord-bound} yields
+\[
+  r_i + \tfrac{1}{2} = \sum_{j=1}^n |y_{i,j} - y_{q,j}| \le n r_i,
+\]
+and hence the uniform radius enclosure
+\begin{equation}\label{eq:radius-bounds}
+  \frac{1}{2(n-1)} \le r_i \le \frac{1}{2} \qquad (1 \le i \le m).
+\end{equation}
+
+\subsection{Reciprocal Masses and Energy Identities}
+
+Define the positive \emph{reciprocal mass} $\mu_i = r_i^{-1}$,
+so~\eqref{eq:radius-bounds} reads $\mu_i \in [2, 2(n-1)]$, and set
+$T = \sum_{i=1}^m \mu_i$ and $M = \max_{1 \le i \le m} \mu_i$.
+Multiplying~\eqref{eq:star} by $\mu_i \mu_p$ gives
+$\mu_i \mu_p \dist(y_i, y_p) = \mu_i + \mu_p - 2 \mu_i \mathbf{1}_{i=p}$.
+
+For each coordinate $j$, pick a sorting permutation $\pi_j$ of $\{1, \ldots, m\}$
+with $y_{\pi_j(1),j} \le \cdots \le y_{\pi_j(m),j}$. Write the consecutive gaps
+as $g_{j,k} = y_{\pi_j(k+1),j} - y_{\pi_j(k),j} \ge 0$ for $1 \le k \le m-1$,
+the prefix cuts as $C_{j,k} = \{\pi_j(1), \ldots, \pi_j(k)\}$, and the
+cumulative masses as $t_{j,k} = \sum_{i \in C_{j,k}} \mu_i$ (with $t_{j,0} = 0$
+and $t_{j,m} = T$). Each coordinate difference expands over the nested prefix
+cuts as
+$|y_{i,j} - y_{p,j}| = \sum_{k=1}^{m-1} g_{j,k} |\mathbf{1}_{i \in C_{j,k}} - \mathbf{1}_{p \in C_{j,k}}|$.
+For any single prefix cut $C$ of mass $t = \sum_{i \in C} \mu_i$, summing
+$\mu_i \mu_p |\mathbf{1}_{i \in C} - \mathbf{1}_{p \in C}|$ gives
+$2 t(T - t) = 2 T q_T(t)$, while summing
+$\mu_i \mu_p f_i f_p |\mathbf{1}_{i \in C} - \mathbf{1}_{p \in C}|$ for any
+vector $f \in \R^m$ with $\sum_{i=1}^m \mu_i f_i = 0$ gives
+$2(\sum_{i \in C} \mu_i f_i)(\sum_{p \notin C} \mu_p f_p) = -2(\sum_{i \in C} \mu_i f_i)^2$.
+Matching these against the sums of $\mu_i + \mu_p - 2 \mu_i \mathbf{1}_{i=p}$
+(which equal $2T(m-1)$) and of
+$f_i f_p(\mu_i + \mu_p - 2 \mu_i \mathbf{1}_{i=p})$ (which equal
+$-2\sum_{i=1}^m \mu_i f_i^2$) yields two identities:
+\begin{align}
+  \sum_{j=1}^n E_j &= m - 1 = 2n,
+    \qquad E_j \coloneqq \sum_{k=1}^{m-1} g_{j,k}\, q_T(t_{j,k}),
+    \qquad q_T(t) \coloneqq \frac{t(T - t)}{T}, \label{eq:total-energy} \\
+  \sum_{j=1}^n \sum_{k=1}^{m-1} g_{j,k} \Bigl(\sum_{i \in C_{j,k}} \mu_i f_i\Bigr)^2
+    &= \sum_{i=1}^m \mu_i f_i^2
+    \qquad \text{whenever } \sum_{i=1}^m \mu_i f_i = 0. \label{eq:weighted-quad}
+\end{align}
+Given any profile $F \colon [0, T] \to \R$ with $F(0) = F(T) = 0$, setting
+$f_{\pi_j(k)} = (F(t_{j,k}) - F(t_{j,k-1})) / \mu_{\pi_j(k)}$ gives
+$\sum_i \mu_i f_i = 0$ and $\sum_{i \in C_{j,k}} \mu_i f_i = F(t_{j,k})$.
+Dropping the nonnegative terms from coordinates other than $j$
+in~\eqref{eq:weighted-quad} yields the \emph{discrete Dirichlet bound}
+\begin{equation}\label{eq:discrete-test}
+  \sum_{k=1}^{m-1} g_{j,k}\, F(t_{j,k})^2
+  \le \sum_{k=1}^m \frac{\bigl(F(t_{j,k}) - F(t_{j,k-1})\bigr)^2}{\mu_{\pi_j(k)}}.
+\end{equation}
+Whenever $F$ is continuous on $[0, T]$ and piecewise continuously
+differentiable on $[0, T]$, the fundamental theorem of calculus on each
+subinterval $[t_{j,k-1}, t_{j,k}]$ combined with the Cauchy--Schwarz
+inequality bounds the right-hand side of~\eqref{eq:discrete-test} above by the
+continuous Dirichlet integral $\int_0^T F'(t)^2\,\mathrm{d}t$.
+
+\subsection{Decoupled Endpoint and Span Bounds}
+
+Each coordinate end $e = (j, s)$ ($s \in \{-, +\}$) is \emph{owned} by a point
+$i$ if $x_{i,j}$ is a strict original minimum ($s = -$, $x_{i,j} < \ell_j$) or
+strict original maximum ($s = +$, $x_{i,j} > h_j$). Assign weight $u_e = \mu_i$
+if $e$ is owned by $i$, and $u_e = 2$ if unowned. Every point with $\mu_i > 2$
+was moved in at least one coordinate and therefore owns at least one end $e$
+(contributing $u_e - 2 = \mu_i - 2$, while every other end has $u_e - 2 \ge 0$),
+so $T - 2(2n + 1) = \sum_{i=1}^m (\mu_i - 2) \le \sum_e (u_e - 2)$, giving the
+\emph{mass accounting inequality}
+\begin{equation}\label{eq:mass-accounting}
+  T \le \sum_{e} u_e + 2 = 2nz + 2,
+  \qquad z \coloneqq \frac{1}{2n}\sum_{e} u_e \in [2, M].
+\end{equation}
+Write $L_j = h_j - \ell_j$ for the residual span of coordinate $j$, and let
+$A_j = \sum_{i : y_{i,j} = \ell_j} \mu_i$ and
+$B_j = \sum_{i : y_{i,j} = h_j} \mu_i$ be the residual endpoint masses. Every
+positive gap $g_{j,k} > 0$ lies at a cumulative mass $t_{j,k} \in [A_j, T - B_j]$.
+Because each clipped end contains at least two distinct indices, and any owner
+remains clamped at its extreme, we have $A_j \ge u_{j,-} + 2$ and
+$B_j \ge u_{j,+} + 2$. Note also that by~\eqref{eq:radius-bounds}
+and~\eqref{eq:mass-accounting},
+$u_{j,-} + u_{j,+} + 4 \le 2M + 4 \le 4(n - 1) + 4 = 4n < 4n + 2 \le 2nz + 2$,
+so setting $T_{\max} = 2nz + 2$ always leaves a strictly nonempty active
+interval $[u_{j,-} + 2, T_{\max} - u_{j,+} - 2]$. For the span, picking
+indices $a, b$ with $y_{a,j} = \ell_j$ and $y_{b,j} = h_j$, applying
+\eqref{eq:coord-bound} to an owner gives $L_j \le u_{j,\pm}^{-1}$, and
+applying~\eqref{eq:coord-bound} to a point $p$ attaining $\mu_p = M$
+($r_p = M^{-1}$) gives
+$L_j = (h_j - y_{p,j}) + (y_{p,j} - \ell_j) \le 2 r_p = 2 M^{-1}$. Hence
+\begin{equation}\label{eq:span-bounds}
+  L_j \le \min\bigl(u_{j,-}^{-1},\; u_{j,+}^{-1},\; 2 M^{-1}\bigr).
+\end{equation}
+
+Gallinger applies two separate continuous test functions
+to~\eqref{eq:discrete-test}:
+\begin{itemize}
+  \item \textbf{Endpoint test:} On $[A_j, T - B_j]$ take $F(t) = \sqrt{q_T(t)}$,
+  extended linearly to $0$ at $0$ and $T$. Its Dirichlet energy yields
+  \[
+    E_j \le 1 + \frac{1}{4}\log\frac{(T - A_j)(T - B_j)}{A_j B_j}.
+  \]
+  Replacing $(A_j, B_j)$ by $(u_{j,-} + 2, u_{j,+} + 2)$, applying Jensen's
+  inequality to $\log(T - u_e - 2)$, and lower-bounding $\log(u_e + 2)$ by its
+  chord on $[2, M]$ of slope
+  $\alpha(M) = \log((M + 2)/4)/(M - 2)$ (with $\alpha(2) = \tfrac{1}{4}$)
+  gives the averaged endpoint bound
+  \begin{equation}\label{eq:gallinger-end}
+    2 \le 1 + \frac{1}{2}\,G(n, M, z),
+    \qquad G(n, M, z) \coloneqq \log\frac{(2n - 1)z}{4} - (z - 2)\alpha(M).
+  \end{equation}
+  \item \textbf{Span test:} For any parameter $R > 1$, set
+  $d = (R - 1)/(R + 1) \in (0, 1)$ and $\lambda = T(1 - d^2)/4$. On
+  $[2\lambda, T - 2\lambda]$ take $F(t) = \sqrt{q_T(t) - \lambda}$, extended by
+  tangent rays to $0$ at $0$ and $T$. Then $q_T(t) \le F(t)^2 + \lambda$ on all
+  of $[0, T]$, giving $E_j \le a(R) + b(R)\, T L_j$ where
+  $a(R) = \frac{R - 1}{2(R + 1)}\log R$ and $b(R) = \frac{R}{(R + 1)^2}$.
+  Majorizing $M L_j \le h(u_e / M)$ with $h(w) = \min(2, 3 - 2w)$ (which is
+  concave as the minimum of two affine functions, and dominates
+  $\min(2, 1/w)$ on $(0, 1]$ since $3 - 2w - 1/w = -(2w - 1)(w - 1)/w \ge 0$
+  for $w \in [\tfrac{1}{2}, 1]$) and averaging via Jensen's inequality gives,
+  writing $w = z / M \in [2/M, 1]$,
+  \begin{equation}\label{eq:gallinger-span}
+    2 \le a(R) + b(R)\,\Phi(n, M, w),
+    \qquad \Phi(n, M, w) \coloneqq \Bigl(2nw + \frac{2}{M}\Bigr) h(w).
+  \end{equation}
+\end{itemize}
+For $n = 6$, every admissible $(M, w) \in [2, 10] \times [2/M, 1]$ violates
+either~\eqref{eq:gallinger-span} at $R = 20$ or~\eqref{eq:gallinger-end}.
+Because both $\Phi(n, M, w)$ and $G(n, M, z)$ are nondecreasing in $n$, this
+single exclusion rules out $2n + 1$ equilateral points for all $2 \le n \le 6$.
+
+\subsection{Independent Lean~4 Verification}
+
+We ported all $14$ analytic modules into the standalone
+\texttt{TaxicabEquilateral} library using \texttt{Space} (\texttt{PiLp 1}) and
+\texttt{IsEquilateral} under Lean~\texttt{v4.36.0-rc2} and
+mathlib~\texttt{cbe1882f}, adapting deprecated lemmas and removing redundant
+\texttt{DecidableEq} assumptions and unused parameters. The bridge module
+\lean{TaxicabEquilateral/HigherDimensional.lean} lifts the finite exclusion to
+arbitrary (not a priori finite) equilateral subsets via \texttt{Set.encard},
+proving \lean{equilateralDimension_five : equilateralDimension 5 = 10} and
+\lean{equilateralDimension_six : equilateralDimension 6 = 12}, alongside the
+low-dimensional linear resolution asymmetric tautology (LRAT)-certified
+results ($n \le 4$) built on \lean{TaxicabEquilateral.Midset} and its sibling
+modules (with \lean{TaxicabEquilateral.Certificates.four} checking $31{,}485$
+geometric input clauses and $8{,}226$ propositions). Across all $39$ Lean
+modules, \texttt{lake build} completes in $7{,}162$ jobs with zero warnings,
+and the axiom audit clears all $69{,}663$ project declarations ($27$ outside
+the project namespace) using solely \texttt{propext},
+\texttt{Classical.choice}, and \texttt{Quot.sound}, with all $4$ negative
+audit probes, both negative LRAT certificate probes, $15$ environment linters,
+and \texttt{lint-style} passing (recorded in \texttt{paper/verification.json};
+module mappings and reproducible commands appear in
+Table~\ref{tab:correspondence} and Section~\ref{sec:repro}).
+
+\section{Unified Per-Coordinate Obstacle Coupling}
+\label{sec:obstacle}
+
+First we quantify why the decoupled scalar system
+\eqref{eq:gallinger-end}--\eqref{eq:gallinger-span} stops at $n = 6$.
+Maximizing $(2 - a(R))/b(R)$ over $R > 1$ by golden-section search gives the
+critical span threshold
+\[
+  \Phi^* = \sup_{R > 1} \frac{2 - a(R)}{b(R)} \approx 14.21815952
+  \qquad \text{at } R^* \approx 19.780658,
+\]
+with $a(R^*) \approx 1.34872331$ and $b(R^*) \approx 0.04580598$. (Fixing
+$R = 20$ in the formal proof gives threshold $14.21757057$.)
+Table~\ref{tab:slack-audit} summarizes a $400 \times 400$ grid scan over
+admissible $(M, w) \in [2, 2(n-1)] \times [2/M, 1]$; a grid point is called
+\emph{feasible} if it satisfies both $\Phi(n, M, w) \ge \Phi^*$ and
+$G(n, M, Mw) \ge 2$.
+
+\begin{table}[ht]
+  \centering
+  \caption{Slack audit of the decoupled scalar inequalities
+  \eqref{eq:gallinger-end}--\eqref{eq:gallinger-span} on a $400 \times 400$
+  admissible grid (feasible means $\Phi \ge \Phi^*$ and $G \ge 2$, where
+  $\Phi^* \approx 14.21815952$).}
+  \label{tab:slack-audit}
+  \begin{tabular}{rrrrcc}
+    \toprule
+    $n$ & $\max \Phi$ & Feasible fraction & $\max G$ on $\Phi \ge \Phi^*$ & Feasible $M$ & Feasible $w$ \\
+    \midrule
+    5 & 12.37492 &  0.0000\% & N/A      & empty            & empty \\
+    6 & 14.62491 &  0.0000\% & 1.927229 & empty            & empty \\
+    7 & 16.87484 & 62.6171\% & 2.506441 & $[2.650, 12.000]$ & $[0.482, 1.000]$ \\
+    8 & 19.12488 & 80.8851\% & 2.711077 & $[2.000, 14.000]$ & $[0.419, 1.000]$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+At $n = 6$, the worst scanned point with $\Phi \ge \Phi^*$ is
+$(M, w, z) = (4.2000, 0.744643, 3.1275)$, giving $G = 1.927229$ (energy
+$1.96361 < 2$). At $n = 7$, $62.6\%$ of the admissible grid survives;
+the endpoint maximizer on $\Phi \ge \Phi^*$ occurs at
+$(M, w, z) = (12.0000, 0.664583, 7.9750)$ with $\Phi = 15.82418$ and
+$G = 2.506441$ (energy $1 + G/2 = 2.253221$, an excess of $+0.253221$ over $2$).
+
+The decoupled argument loses accuracy in three distinct ways:
+(i) it applies the endpoint test and span test separately and averages each
+across coordinates, even though heavy coordinates are span-tight while light
+coordinates are endpoint-tight;
+(ii) it replaces $\min(u_{j,-}^{-1}, u_{j,+}^{-1}, 2M^{-1})$ by the looser
+piecewise-linear majorant $h(u_e / M)$; and
+(iii) it decouples the pair $(u_{j,-}, u_{j,+})$ on coordinate $j$ into two
+independent endpoint contributions.
+
+We eliminate all three losses simultaneously by solving the one-dimensional
+obstacle problem on each coordinate before averaging.
+
+\begin{proposition}[Unified Obstacle Bound]\label{prop:obstacle}
+Let $T > 0$, $0 < A \le C < T$ (writing $B = T - C$), and $L \ge 0$.
+For any $\lambda \in [0, T/4)$, set $\tau = 2\lambda$,
+$d = \sqrt{1 - 4\lambda/T}$, and let
+\[
+  P_{T,d}(t) = \frac{d}{4}\Bigl(\log(t - t_-) - \log(t_+ - t)\Bigr) - \frac{t}{T},
+  \qquad t_\pm = \frac{T(1 \pm d)}{2},
+\]
+be the antiderivative of
+$\bigl(\frac{\mathrm{d}}{\mathrm{d}t}\sqrt{q_T(t) - \lambda}\bigr)^2$
+on $(t_-, t_+)$. Define $\mathcal{E}_{\mathrm{obs}}(T, A, B, \lambda)$ (writing
+$(x)_+ = \max(x, 0)$) as follows:
+\begin{enumerate}
+  \item If $\lambda = 0$, then
+  $\mathcal{E}_{\mathrm{obs}}(T, A, B, 0) = 1 + \frac{1}{4}\log\frac{(T - A)C}{A(T - C)}$.
+  \item If $0 < \lambda < T/4$ and $C < \tau$, then
+  $\mathcal{E}_{\mathrm{obs}}(T, A, B, \lambda) = \pospart{q_T(C) - \lambda}/q_T(C)$.
+  \item If $0 < \lambda < T/4$ and $A > T - \tau$, then
+  $\mathcal{E}_{\mathrm{obs}}(T, A, B, \lambda) = \pospart{q_T(A) - \lambda}/q_T(A)$.
+  \item Otherwise ($\tau \le C$ and $A \le T - \tau$), let
+  $t_L = \max(A, \tau)$ and $t_R = \min(C, T - \tau)$, and set
+  \[
+    \mathcal{E}_{\mathrm{obs}}(T, A, B, \lambda)
+    = \frac{\pospart{q_T(t_L) - \lambda}}{t_L}
+    + \bigl(P_{T,d}(t_R) - P_{T,d}(t_L)\bigr)
+    + \frac{\pospart{q_T(t_R) - \lambda}}{T - t_R}.
+  \]
+\end{enumerate}
+Then:
+\begin{enumerate}
+  \item[(a)] $\mathcal{E}_{\mathrm{obs}}(T, A, B, \lambda)$ is the minimum
+  Dirichlet integral $\int_0^T F'(t)^2\,\mathrm{d}t$ over all continuous
+  piecewise $C^1$ functions $F \colon [0, T] \to \R$ with $F(0) = F(T) = 0$
+  and $F(t)^2 \ge q_T(t) - \lambda$ on $[A, C]$; in particular, it is
+  nonincreasing in $A$ and $B$.
+  \item[(b)] Define
+  \begin{equation}\label{eq:ejoint}
+    E_{\mathrm{joint}}(T, A, B, L)
+    \coloneqq \inf_{0 \le \lambda < T/4}
+    \Bigl(\mathcal{E}_{\mathrm{obs}}(T, A, B, \lambda) + \lambda L\Bigr).
+  \end{equation}
+  Then $E_{\mathrm{joint}}(T, A, B, L)$ is nondecreasing in $T$ (for fixed
+  $0 < A \le T - B$ and $L \ge 0$).
+  \item[(c)] For every coordinate $j$ of a positive star metric with total
+  mass $T_0 \le T$, residual span $L_j \le L$, and either constant values or
+  residual endpoint masses $A_j \ge A$, $B_j \ge B$ with $A + B \le T_0$,
+  one has $E_j \le E_{\mathrm{joint}}(T, A, B, L)$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Let $g_\lambda(t) = \sqrt{q_T(t) - \lambda}$ on $(t_-, t_+)$ (and $0$ outside).
+Writing $q_T(t) - \lambda = (t - t_-)(t_+ - t)/T$ with $t_+ - t_- = Td$ and
+$t_+ + t_- = T$, we have
+\[
+  g_\lambda'(t)^2
+  = \frac{(T - 2t)^2}{4T(t - t_-)(t_+ - t)}
+  = \frac{T^2 d^2 - 4(t - t_-)(t_+ - t)}{4T(t - t_-)(t_+ - t)}
+  = \frac{d}{4}\!\left(\frac{1}{t - t_-} + \frac{1}{t_+ - t}\right) - \frac{1}{T}
+  = P_{T,d}'(t).
+\]
+Moreover, $g_\lambda$ is strictly concave on $(t_-, t_+)$, since
+$q_T - \lambda > 0$ has second derivative $-2/T < 0$ and
+$(\sqrt{\phi})'' = (2\phi\phi'' - (\phi')^2)/(4\phi^{3/2}) < 0$.
+Differentiating $g_\lambda(t)/t$ gives
+\[
+  \frac{\mathrm{d}}{\mathrm{d}t}\!\left(\frac{g_\lambda(t)}{t}\right)
+  = \frac{t\bigl(1 - 2t/T\bigr) - 2\bigl(t - t^2/T - \lambda\bigr)}{2 t^2 g_\lambda(t)}
+  = \frac{2\lambda - t}{2 t^2 g_\lambda(t)}.
+\]
+Thus $g_\lambda(t)/t$ is strictly increasing on $(t_-, \tau)$ and strictly
+decreasing on $(\tau, t_+)$, attaining its unique maximum at $t = \tau = 2\lambda$.
+Symmetrically, $g_\lambda(t)/(T - t)$ attains its unique maximum at $T - \tau$.
+Since $q_T(\tau) - \lambda = \lambda(1 - 4\lambda/T) > 0$ for $\lambda > 0$,
+we have $t_- < \tau < T/2 < T - \tau < t_+$.
+
+We construct a continuous piecewise $C^1$ feasible profile $F^*$ with
+Dirichlet energy $\mathcal{E}_{\mathrm{obs}}(T, A, B, \lambda)$ in each case:
+in Case~1 ($\lambda = 0$), $F^*$ equals $g_0 = \sqrt{q_T}$ on $[A, C]$ with
+linear legs to $(0, 0)$ and $(T, 0)$, giving the endpoint-test energy
+(coinciding with the $\lambda \to 0^+$ limit of Case~4, since
+$P_{T,1}(t) = \frac{1}{4}(\log t - \log(T - t)) - t/T$).
+In Case~2 ($C < \tau$), if $q_T(C) \le \lambda$ then $F^* \equiv 0$ is feasible
+with energy $0$; otherwise $t_- < C < \tau$, and taking the triangle peaking at
+$(C, g_\lambda(C))$ gives $g_\lambda(t) \le (g_\lambda(C)/C)t = F^*(t)$ on
+$[A, C]$ by monotonicity of $g_\lambda(t)/t$, with energy
+$g_\lambda(C)^2(1/C + 1/(T - C)) = (q_T(C) - \lambda)/q_T(C)$. Case~3 follows
+by reflection $t \mapsto T - t$. In Case~4 ($\tau \le C$, $A \le T - \tau$),
+we have $t_- < t_L \le t_R < t_+$; taking $F^* = g_\lambda$ on $[t_L, t_R]$
+with linear legs from $(0, 0)$ to $(t_L, g_\lambda(t_L))$ and from
+$(t_R, g_\lambda(t_R))$ to $(T, 0)$ dominates $g_\lambda$ on $[A, t_L]$ and
+$[t_R, C]$ because $g_\lambda(t)/t$ is maximized at $\tau$ and
+$g_\lambda(t)/(T - t)$ at $T - \tau$, and integrating $(F^*)'^2$ yields
+the stated formula.
+
+To verify optimality in~(a), take any continuous piecewise $C^1$ feasible $F$
+with $F(0) = F(T) = 0$; replacing $F$ by $|F|$ leaves the energy unchanged, so
+assume $F \ge g_\lambda$ on $[A, C]$, and set $h = F - F^*$. For the trivial
+case $F^* \equiv 0$ optimality is immediate. In Case~4, integrating by parts
+over $[0, t_L]$, $[t_L, t_R]$, and $[t_R, T]$ (using $h(0) = h(T) = 0$ and
+$(F^*)'' = 0$ on the two ramps) yields
+\[
+  \int_0^T (F^*)' h'\,\mathrm{d}t
+  = \bigl((F^*)'(t_L^-) - (F^*)'(t_L^+)\bigr) h(t_L)
+  + \bigl((F^*)'(t_R^-) - (F^*)'(t_R^+)\bigr) h(t_R)
+  - \int_{t_L}^{t_R} (F^*)'' h\,\mathrm{d}t \ge 0,
+\]
+because $h \ge 0$ on $[t_L, t_R] \subseteq [A, C]$, $(F^*)'' < 0$ on
+$(t_L, t_R)$, and $F^*$ has nonincreasing derivative at both knots
+(at $t_L = \tau$ the slope matches $g_\lambda'(\tau)$ continuously, while at
+$t_L = A > \tau$ monotonicity of $g_\lambda(t)/t$ gives
+$g_\lambda(A)/A \ge g_\lambda'(A)$, and symmetrically at $t_R$). Thus
+$\int_0^T (F')^2 = \int_0^T (F^*)'^2 + 2\int_0^T (F^*)' h' + \int_0^T (h')^2 \ge \int_0^T (F^*)'^2$.
+The same integration-by-parts identity applies with two knots $(A, C)$ in
+Case~1 ($\lambda = 0$), and with a single knot ($C$ or $A$) in Cases~2 and~3
+(using $h(C) \ge 0$ or $h(A) \ge 0$, respectively). Enlarging $A$ or $B$
+shrinks $[A, C]$ and enlarges the feasible set, so $\mathcal{E}_{\mathrm{obs}}$
+is nonincreasing in $A$ and $B$.
+
+For~(b), let $0 < T_1 < T_2$ with $\Delta = T_2 - T_1 > 0$, and fix any
+$\lambda \in [0, T_2/4)$.
+If $\lambda \in [T_1/4, T_2/4)$, for any $\lambda' \in (0, T_1/4)$ let
+$\varepsilon = T_1/4 - \lambda'$ and $t_\pm' = \frac{T_1}{2}(1 \pm \sqrt{1 - 4\lambda'/T_1})$.
+The trapezoid equal to $\sqrt{\varepsilon}$ on $[t_-', t_+']$ with linear
+ramps to $0$ at $0$ and $T_1$ satisfies $F^2 \ge q_{T_1}(t) - \lambda'$ on all
+of $[0, T_1]$ (since $q_{T_1}(t) - \lambda' \le \varepsilon$) and has energy
+$2\varepsilon / t_-' \to 0$ as $\lambda' \to (T_1/4)^-$. Hence
+$E_{\mathrm{joint}}(T_1, A, B, L) \le \frac{T_1}{4} L \le \lambda L \le \mathcal{E}_{\mathrm{obs}}(T_2, A, B, \lambda) + \lambda L$.
+If instead $\lambda \in [0, T_1/4)$, let $F_2 \ge 0$ be the continuous
+piecewise $C^1$ optimal profile for $(T_2, A, B, \lambda)$. The continuous
+function $t \mapsto F_2(t) - F_2(t + \Delta)$ on $[0, T_1]$ is
+$-F_2(\Delta) \le 0$ at $t = 0$ and $F_2(T_1) \ge 0$ at $t = T_1$, so by the
+intermediate value theorem there exists $t_0 \in [0, T_1]$ with
+$F_2(t_0) = F_2(t_0 + \Delta)$. Define the spliced profile
+\[
+  F_1(t) = \begin{cases}
+    F_2(t) & \text{if } 0 \le t \le t_0, \\
+    F_2(t + \Delta) & \text{if } t_0 \le t \le T_1.
+  \end{cases}
+\]
+Then $F_1$ is continuous and piecewise $C^1$ on $[0, T_1]$ with
+$F_1(0) = F_1(T_1) = 0$ and
+$\int_0^{T_1} F_1'(t)^2\,\mathrm{d}t = \int_0^{t_0} F_2'(t)^2\,\mathrm{d}t + \int_{t_0+\Delta}^{T_2} F_2'(s)^2\,\mathrm{d}s \le \int_0^{T_2} F_2'(t)^2\,\mathrm{d}t$.
+For any $t \in [A, T_1 - B]$: if $t \le t_0$, then $t \in [A, T_2 - B]$ and
+$q_{T_1}(t) = t - t^2/T_1 \le t - t^2/T_2 = q_{T_2}(t)$; if $t \ge t_0$, then
+$t + \Delta \in [A, T_2 - B]$ and
+\[
+  q_{T_2}(t + \Delta) - q_{T_1}(t)
+  = (T_1 - t)\!\left(\frac{t + \Delta}{T_1 + \Delta} - \frac{t}{T_1}\right)
+  = \frac{\Delta(T_1 - t)^2}{T_1 T_2} \ge 0.
+\]
+Thus $F_1$ is feasible for $(T_1, A, B, \lambda)$, so by~(a),
+$\mathcal{E}_{\mathrm{obs}}(T_1, A, B, \lambda) \le \int_0^{T_1} F_1'^2 \le \mathcal{E}_{\mathrm{obs}}(T_2, A, B, \lambda)$.
+Taking the infimum over $\lambda$ proves~(b).
+
+For~(c), a constant coordinate has $E_j = 0 \le E_{\mathrm{joint}}(T, A, B, L)$
+since $\mathcal{E}_{\mathrm{obs}} \ge 0$ and $\lambda L \ge 0$. For a
+nonconstant coordinate, every positive gap $g_{j,k}$ satisfies
+$t_{j,k} \in [A_j, T_0 - B_j] \subseteq [A, T_0 - B]$ and
+$\sum_k g_{j,k} = L_j \le L$, so~\eqref{eq:discrete-test}, Cauchy--Schwarz,
+and~(a) give $E_j \le E_{\mathrm{joint}}(T_0, A, B, L)$. Applying~(b) with
+$T_0 \le T$ concludes the proof.
+\end{proof}
+
+\begin{figure}[ht]
+  \centering
+  \begin{tikzpicture}[x=0.40cm,y=1.22cm,>=Stealth]
+    % Domain T = 30, lambda = 2.0 => tau = 4.0, T - tau = 26.0
+    % t_- = 15*(1 - sqrt(1 - 8/30)) = 2.155, t_+ = 27.845
+    % Clamping interval [A, C] = [7.0, 26.8]: t_L = 7.0 (clamped), t_R = 26.0 (tangent)
+    \draw[->,gray!70] (-0.5,0) -- (32.0,0) node[right,black,font=\small] {$t$};
+    \draw[->,gray!70] (0,-0.15) -- (0,2.95) node[above,black,font=\small] {$F(t)$};
+
+    % Shaded active region [A, C] = [7, 26.8]
+    \fill[blue!7] (7,0) rectangle (26.8,2.62);
+    \draw[dashed,blue!45!black,thin] (7,0) -- (7,2.62);
+    \draw[dashed,blue!45!black,thin] (26.8,0) -- (26.8,2.62);
+    \node[above,blue!45!black,font=\scriptsize] at (16.9,2.58) {positive gaps: $t \in [A, C]$};
+
+    % Unclamped obstacle sqrt((q_T(t) - lambda)_+)
+    \draw[gray!65,thick,densely dotted,domain=2.155:27.845,samples=140]
+      plot (\x, {sqrt(max(0, \x*(30-\x)/30 - 2.0))});
+
+    % Optimal profile F(t): linear [0,7], curve [7,26], linear [26,30]
+    \draw[red!70!black,very thick] (0,0) -- (7, {sqrt(7*23/30 - 2.0)});
+    \draw[red!70!black,very thick,domain=7:26,samples=120]
+      plot (\x, {sqrt(\x*(30-\x)/30 - 2.0)});
+    \draw[red!70!black,very thick] (26, {sqrt(26*4/30 - 2.0)}) -- (30,0);
+
+    % Tangent and boundary markers and drop-lines
+    \fill[red!70!black] (7, {sqrt(7*23/30 - 2.0)}) circle (2pt);
+    \fill[red!70!black] (26, {sqrt(26*4/30 - 2.0)}) circle (2pt);
+    \draw[gray!60,thin,dashed] (4,0) -- (4,{sqrt(4*26/30 - 2.0)});
+    \fill[black!60] (4,{sqrt(4*26/30 - 2.0)}) circle (1.5pt);
+    \draw[gray!60,thin,dashed] (26,0) -- (26,{sqrt(26*4/30 - 2.0)});
+    \draw[gray!55,thin] (2.155,0) -- (2.155,-0.08);
+    \draw[gray!55,thin] (27.845,0) -- (27.845,-0.08);
+
+    % Non-overlapping labels along axis
+    \node[below,font=\scriptsize] at (0,-0.04) {$0$};
+    \node[below,font=\scriptsize] at (2.155,-0.09) {$t_-$};
+    \node[below,font=\scriptsize] at (4.2,-0.04) {$\tau$};
+    \node[below,font=\scriptsize] at (7.0,-0.04) {$A{=}t_L$};
+    \node[below,font=\scriptsize] at (15,-0.04) {$T/2$};
+    \node[below,font=\scriptsize] at (25.5,-0.04) {$t_R$};
+    \node[below,font=\scriptsize] at (26.8,-0.28) {$C$};
+    \draw[gray!50,thin] (26.8,0) -- (26.8,-0.27);
+    \node[below,font=\scriptsize] at (28.1,-0.09) {$t_+$};
+    \node[below,font=\scriptsize] at (30.2,-0.04) {$T$};
+
+    % Callouts placed cleanly away from y-axis and C = 26.8
+    \draw[<-,black!70,thin] (3.4, {0.49*sqrt(7*23/30 - 2.0)}) -- (3.8,2.10)
+      node[above,font=\scriptsize,align=center] {clamped\\secant ramp};
+    \draw[<-,black!70,thin] (28.1, {0.47*sqrt(26*4/30 - 2.0)}) -- (29.8,1.58)
+      node[above right,xshift=-12pt,font=\scriptsize,align=center] {tangent ramp\\at $t_R{=}T{-}2\lambda$};
+    \node[below,gray!45!black,font=\scriptsize] at (15,2.15) {$\sqrt{\pospart{q_T(t)-\lambda}}$};
+  \end{tikzpicture}
+  \caption{Illustration of the optimal obstacle profile $F(t)$ in
+  Proposition~\ref{prop:obstacle} Case~4 ($T = 30$, $\lambda = 2$, $\tau = 4$,
+  $A = 7$, $B = 3.2$, $C = T - B = 26.8$, with active interval
+  $t \in [A, C]$). On the left, $A > \tau = 2\lambda$ clamps the transition to
+  $t_L = A$; on the right, $C > T - 2\lambda$ triggers the interior tangent
+  ray from $(T, 0)$ at $t_R = T - 2\lambda$.}
+  \label{fig:obstacle}
+\end{figure}
+
+Figure~\ref{fig:obstacle} illustrates Case~4 with an asymmetric clamping
+interval. Fix $n$, $M \in [2, 2(n-1)]$, $z \in [2, M]$, and set
+$T = 2nz + 2$. Using the shorthand
+\[
+  \widetilde{E}_{\mathrm{joint}}(u_-, u_+)
+  \coloneqq E_{\mathrm{joint}}\!\bigl(T,\, u_- + 2,\, u_+ + 2,\,
+  \min(u_-^{-1},\, u_+^{-1},\, 2M^{-1})\bigr),
+\]
+we bound the average
+$\frac{1}{n}\sum_{j=1}^n \widetilde{E}_{\mathrm{joint}}(u_{j,-}, u_{j,+})$
+over all probability distributions of pairs $(u_-, u_+) \in [2, M]^2$ with mean
+$\mathbb{E}[(u_- + u_+)/2] = z$ via Lagrangian duality with multiplier
+$\beta \in \R$:
+\begin{equation}\label{eq:dual}
+  \sup \mathbb{E}\bigl[\widetilde{E}_{\mathrm{joint}}(u_-, u_+)\bigr]
+  \le \inf_{\beta \in \R} \max_{(u_-, u_+) \in [2, M]^2}
+  \Bigl(\widetilde{E}_{\mathrm{joint}}(u_-, u_+) - \beta\bigl(\tfrac{u_- + u_+}{2} - z\bigr)\Bigr).
+\end{equation}
+Any certified triple $(\beta, M, z)$ for which the right-hand side is strictly
+below $2$ rules out that $(M, z)$ slice; below we evaluate~\eqref{eq:dual}
+numerically on a finite floating-point grid.
+
+\begin{remark}[Grid-Evaluated Results for $n = 6$ and $n = 7$]\label{rem:test1}
+Evaluating the symmetric slice $\widetilde{E}_{\mathrm{joint}}(z, z)$ on a
+$21 \times 21$ grid over $(M, z)$ and~\eqref{eq:dual} on an $11 \times 11$
+grid (with $13$ grid points per $u$-coordinate) in
+\texttt{analysis/\allowbreak analyze\_dim7\_barrier.py} yields (note that the
+finer $32 \times 32$ / $22 \times 22$ Rust scan in
+Table~\ref{tab:ndim-bounds} shifts these uncertified dual maxima slightly to
+$1.93621$ at $n = 6$ and $2.03336$ at $n = 7$):
+\begin{itemize}
+  \item \textbf{Dimension $6$ numerically closes on the scanned grid:}
+  The maximum symmetric value is $\widetilde{E}_{\mathrm{joint}}(z, z) = 1.916549$ at
+  $(M, z, T) = (4.80, 3.2600, 41.12)$, and the grid-evaluated Lagrangian dual
+  reaches $1.934802 < 2$ at
+  $(M, z, T, \beta) = (7.60, 5.36, 66.3, -0.1213)$.
+  \item \textbf{Dimension $7$ loses $86.6\%$ of its dual excess:}
+  At $(M, z, T) = (12, 8, 114)$ (near the decoupled maximizer $z = 7.9750$),
+  the decoupled Gallinger bounds give
+  $E_{\mathrm{end}} = 1 + \frac{1}{2}G(7, 12, 8) = 2.25322$ and
+  $E_{\mathrm{span}}^{\mathrm{avg}}(20) = a(20) + b(20)\Phi(7, 12, 8/12) = 2.07328$,
+  whereas $\widetilde{E}_{\mathrm{joint}}(u_-, u_+)$ drops to $2.00146$ at
+  $(u_-, u_+) = (8, 8)$, $1.72479$ at $(2, 12)$, $1.85258$ at $(6, 10)$,
+  $1.92381$ at $(7, 9)$, and $1.90832$ for the mixture
+  $0.40(2,2) + 0.60(12,12)$. Across the grid, the maximum symmetric value is
+  $2.011536$ at $M = 4.50$, $z = 3.6250$, $T = 52.75$, $L = 0.2759$, and
+  $\lambda = 2.0562$ ($95.4\%$ excess reduction from $+0.253221$ to
+  $+0.011536$), and the grid-evaluated Lagrangian dual reaches $2.033894$ at
+  $M = 8.00$, $z = 5.60$, $T = 80.4$, and $\beta = -0.1121$ ($86.6\%$ excess
+  reduction from $+0.253221$ to $+0.033894$).
+\end{itemize}
+\end{remark}
+
+\section{Four Structural Tightenings in Dimension Seven}
+\label{sec:tightenings}
+
+Remark~\ref{rem:test1} reduces the $n = 7$ excess on the scanned grid from
+$+0.253221$ to $+0.033894$ (dual) and $+0.011536$ (symmetric). To test whether
+elementary combinatorial and geometric refinements close the remaining gap, we
+derive three new inequalities and evaluate the discrete Dirichlet gap.
+
+\begin{proposition}[Four-Distinct-Slot Disjointness]\label{prop:four-slot}
+Let $\mu_{(1)} \le \mu_{(2)} \le \cdots \le \mu_{(m)}$ be the sorted
+reciprocal masses of a clipped unit-equilateral family ($m = 2n + 1$,
+$\mu_{(1)} = 2$). For every nonconstant coordinate $j$ (so $\ell_j < h_j$),
+there exist four distinct indices $a_-, b_-, a_+, b_+$ such that
+$y_{a_-,j} = y_{b_-,j} = \ell_j$ and $y_{a_+,j} = y_{b_+,j} = h_j$, with
+$a_-$ equal to the owner of $(j, -)$ if owned and $a_+$ equal to the owner
+of $(j, +)$ if owned. In particular,
+\[
+  A_j \ge u_{j,-} + \mu_{(1)}, \qquad
+  B_j \ge u_{j,+} + \mu_{(1)}, \qquad
+  A_j + B_j \ge u_{j,-} + u_{j,+} + \mu_{(1)} + \mu_{(2)}.
+\]
+\end{proposition}
+
+\begin{proof}
+Terminal clipping places at least two distinct indices at $\ell_j$ and at
+least two distinct indices at $h_j$, and any strict original extremum remains
+clamped at its respective end. Because $\ell_j < h_j$, the two endpoint fibers
+are disjoint, so $a_-, b_-, a_+, b_+$ are four distinct indices. Thus
+$\mu_{b_-} + \mu_{b_+} \ge \mu_{(1)} + \mu_{(2)}$, while $\mu_{a_-} \ge u_{j,-}$
+and $\mu_{a_+} \ge u_{j,+}$ (using $\mu_i \ge 2 = u_e$ for unowned ends).
+\end{proof}
+
+\noindent\textbf{Consequence for uniform-heavy profiles ($n = 7$).}
+Suppose one point is untouched ($\mu_{(1)} = 2$) and the remaining $14$ points
+share a common mass $z \in [2, 12]$ ($T = 14z + 2$). If $z = 2$, then all $15$
+points have mass $2$, $T = 30$, $L_j \le \tfrac{1}{2}$, and every nonconstant
+coordinate has $A_j, B_j \ge 4$, yielding
+$E_j \le 1 + \frac{1}{2}\log(6.5) \approx 1.93590 < 2$ (and constant
+coordinates have $E_j = 0$). If $z > 2$, then all $14$ mass-$z$ points are
+moved, so each must own at least one of the $2n = 14$ coordinate ends. By
+pigeonhole, those $14$ points are in bijection with the $14$ ends: every end
+has $u_e = z$, and no coordinate can be constant (a constant coordinate would
+leave at most $12$ owned ends). Proposition~\ref{prop:four-slot} then gives
+$A_j \ge z + 2$, $B_j \ge z + 2$, and $A_j + B_j \ge 3z + 2$ on every
+coordinate (since $\mu_{(1)} = 2$ and $\mu_{(2)} = z$). Because
+$E_{\mathrm{joint}}(T, A, B, L)$ is nonincreasing in $A$ and $B$, its maximum
+over the feasible region occurs on the boundary $A_j + B_j = 3z + 2$ with
+$A_j \in [z + 2, 1.5z + 1]$ and $B_j = 3z + 2 - A_j$. Scanning $201$ evenly spaced values of $z \in [2, 12]$ and all boundary pairs
+$(A_j, B_j)$ lowers the maximum of $E_{\mathrm{joint}}$ from $2.011535$
+($z = 3.65$ on this $201$-point $z$-grid, vs.\ $2.011536$ at $z = 3.6250$ on
+the $21 \times 21$ grid of Remark~\ref{rem:test1}, without
+Proposition~\ref{prop:four-slot}) to $1.994001 < 2$, attained at the
+\emph{balanced} point $z = 7.100$, $T = 101.400$, $A_j = B_j = 11.6500$,
+$\lambda = 3.4223$. (By contrast, the asymmetric corner
+$(A_j, B_j) = (z + 2, 2z)$ reaches only $1.990214$ at $z = 4.95$,
+$\lambda = 2.1701$.) Thus the uniform-heavy family is numerically excluded in
+$\ell_1^7$ on the scanned grid.
+
+\begin{proposition}[Two-Point Sum-of-Spans and Pairwise Lower Bound]\label{prop:two-span}
+In any finite clipped unit-equilateral family of $m \ge 4$ points in $\ell_1^n$:
+\begin{enumerate}
+  \item For every pair of distinct indices $i \neq p$,
+  \[
+    \sum_{j=1}^n L_j \le (n - 1)\bigl(r_i + r_p\bigr)
+    = (n - 1)\bigl(\mu_i^{-1} + \mu_p^{-1}\bigr).
+  \]
+  \item For every pair of distinct indices $i \neq p$,
+  \[
+    \sum_{j=1}^n L_j \ge r_i + r_p = \mu_i^{-1} + \mu_p^{-1}.
+  \]
+  In particular, if at least two distinct points are untouched
+  ($r_a = r_b = \tfrac{1}{2}$), then $\sum_{j=1}^n L_j \ge 1$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+For (1), fix $j$. By~\eqref{eq:coord-bound},
+$h_j - y_{i,j} \le r_i$ and $y_{i,j} - \ell_j \le r_i$, and similarly for $p$.
+Thus $h_j \le \min(y_{i,j} + r_i, y_{p,j} + r_p)$ and
+$\ell_j \ge \max(y_{i,j} - r_i, y_{p,j} - r_p)$. Subtracting yields
+\[
+  L_j = h_j - \ell_j \le r_i + r_p - |y_{i,j} - y_{p,j}|.
+\]
+Summing over $j = 1, \ldots, n$ and substituting~\eqref{eq:star} gives
+$\sum_{j=1}^n L_j \le n(r_i + r_p) - (r_i + r_p) = (n - 1)(r_i + r_p)$.
+For (2), $|y_{i,j} - y_{p,j}| \le L_j$ for each $j$; summing over $j$ and
+applying~\eqref{eq:star} gives
+$\sum_{j=1}^n L_j \ge \dist(y_i, y_p) = r_i + r_p = \mu_i^{-1} + \mu_p^{-1}$.
+\end{proof}
+
+At $n = 7$ with two points of mass $M$, part~(1) cuts the raw total-span cap
+from $14/M$ to $12/M$ ($14.3\%$), lowering the raw span bound
+$a(20) + b(20) T (\sum_j L_j / 7)$ from $2.32271$ to $2.18450$ at
+$(M, z, T) = (12, 9, 128)$ and from $2.21689$ to $2.09379$ at $(12, 8, 114)$.
+(At $(12, 8, 114)$, Gallinger's averaged bound
+$E_{\mathrm{span}}^{\mathrm{avg}}(20) = 2.07328$ is lower because it applies
+the majorant $h(u_e/M)$ to the average weight $z = 8$ rather than replacing
+all spans by $2/M$.)
+In the opposite direction, on a two-value profile with $k \ge 2$ untouched
+points and $15 - k$ points of mass $M$, write
+$(p_{22}, p_{2M}, p_{MM}) \in \mathbb{Z}_{\ge 0}^3$ for the counts of
+coordinates having $0$, $1$, or $2$ heavy owners of mass $M$, satisfying
+$p_{22} + p_{2M} + p_{MM} = 7$ and $p_{2M} + 2p_{MM} \ge 15 - k$ (with equality
+in the single-owner sweep below, where $2p_{22} + p_{2M} = k - 1$ after setting
+aside one untouched point). Then part~(2) gives
+$1 \le p_{22} \min(\tfrac{1}{2}, \frac{2}{M}) + (7 - p_{22})\frac{1}{M}$,
+forcing $M \le 7 + p_{22}$.
+
+\begin{proposition}[Hamming-Parity Anti-Clustering]\label{prop:anti-cluster}
+Let $n \ge 3$, let $q$ be an untouched point ($r_q = \tfrac{1}{2}$) in a
+clipped unit-equilateral family in $\ell_1^n$, and consider the subset
+$H = \{p : \mu_p > 2(n - 2)\}$ (equivalently $r_p < 1/(2(n-2))$; note
+$q \notin H$ since $r_q = \tfrac{1}{2} \ge 1/(2(n-2))$). Then:
+\begin{enumerate}
+  \item Every point in $H$ lies in one of at most two sign classes
+  $s_p \in \{-1, +1\}^n$, where $s_p(j) = +1$ if $y_{p,j} - y_{q,j} \ge 0$ and
+  $-1$ otherwise.
+  \item Ordering the radii of any single sign class within $H$ as
+  $r^{(0)} \le r^{(1)} \le \cdots$, one has $r^{(t)} \ge a_t$ for all $t \ge 0$,
+  where
+  \[
+    a_t = \frac{1}{2(n - 2)}\!\left(1 - \frac{1}{(n - 1)^{t+1}}\right),
+    \qquad
+    \frac{1}{a_t} = \frac{2(n - 2)}{1 - (n - 1)^{-(t+1)}}.
+  \]
+\end{enumerate}
+In particular, sorting all $m$ reciprocal masses in descending order as
+$\tilde{\mu}_0 \ge \tilde{\mu}_1 \ge \cdots \ge \tilde{\mu}_{m-1}$ gives
+$\tilde{\mu}_{2t} \le 1/a_t$ and $\tilde{\mu}_{2t+1} \le 1/a_t$ for every $t$
+with $2t < m$ (points outside $H$ automatically satisfy
+$\mu_p \le 2(n - 2) < 1/a_t$). At $n = 7$, the paired upper bounds are
+\[
+  12,\quad \frac{72}{7} \approx 10.2857,\quad \frac{432}{43} \approx 10.0465,
+  \quad \frac{2592}{259} \approx 10.0077,\quad \ldots
+\]
+\end{proposition}
+
+\begin{proof}
+For each $p \in H$ (so $p \neq q$), set $v_p(j) = y_{p,j} - y_{q,j}$,
+$\delta_p(j) = r_p - |v_p(j)| \ge 0$ (by~\eqref{eq:coord-bound}), and
+$\varepsilon_p = \sum_{j=1}^n \delta_p(j) = n r_p - (r_p + \tfrac{1}{2}) = (n - 1)r_p - \tfrac{1}{2}$.
+Let $k_{ab} = |\{j : s_a(j) \neq s_b(j)\}|$ be the Hamming distance between
+$s_a$ and $s_b$.
+
+\emph{Claim 1:} For any $a, b \in H$ (necessarily $a \neq q, b \neq q$), if
+$k_{ab} \ge 2$ then $(n - 2)(r_a + r_b) \ge 1$.
+Indeed, $k_{ab} \ge 2$ forces $a \neq b$, and for every $j$ with
+$s_a(j) \neq s_b(j)$ (including the case where one component is $0$ and the
+other is strictly negative),
+$|v_a(j) - v_b(j)| = |v_a(j)| + |v_b(j)| = r_a + r_b - \delta_a(j) - \delta_b(j)$.
+Summing over those $k_{ab} \ge 2$ coordinates and using $\delta \ge 0$ gives
+\[
+  r_a + r_b = \dist(y_a, y_b) \ge 2(r_a + r_b) - \varepsilon_a - \varepsilon_b,
+\]
+so $r_a + r_b \le \varepsilon_a + \varepsilon_b = (n - 1)(r_a + r_b) - 1$,
+which rearranges to $(n - 2)(r_a + r_b) \ge 1$.
+
+For any $a, b \in H$, we have $(n - 2)(r_a + r_b) < 1$, so Claim~1 forces
+$k_{ab} \le 1$. Because the hypercube graph on $\{-1, +1\}^n$ is bipartite, it
+contains no triangles; hence three distinct binary vectors cannot be pairwise
+at Hamming distance~$1$. Thus $\{s_p : p \in H\}$ has cardinality at most~$2$,
+proving~(1).
+
+\emph{Claim 2:} For any distinct $a, b \in H$, if $k_{ab} = 0$ and
+$r_b \le r_a$, then $(n - 1)r_a - r_b \ge \tfrac{1}{2}$.
+Indeed, when $s_a(j) = s_b(j)$,
+$|v_a(j) - v_b(j)| = \bigl||v_a(j)| - |v_b(j)|\bigr|$.
+Applying $|x| = x + 2\pospart{-x}$ to $x = |v_a(j)| - |v_b(j)|$ and noting
+$\pospart{|v_b(j)| - |v_a(j)|} \le \pospart{r_a - |v_a(j)|} = \delta_a(j)$
+(since $|v_b(j)| \le r_b \le r_a$), summing over $j$ gives
+\[
+  r_a + r_b = \dist(y_a, y_b)
+  \le \Bigl(\sum_{j=1}^n |v_a(j)| - \sum_{j=1}^n |v_b(j)|\Bigr) + 2\sum_{j=1}^n \delta_a(j)
+  = (r_a - r_b) + 2\varepsilon_a.
+\]
+Hence $r_b \le \varepsilon_a = (n - 1)r_a - \tfrac{1}{2}$, proving Claim~2.
+
+Within a single sign class in $H$ ordered as $r^{(0)} \le r^{(1)} \le \cdots$,
+\eqref{eq:radius-bounds} gives $r^{(0)} \ge 1/(2(n-1)) = a_0$, and Claim~2
+gives $r^{(t+1)} \ge (\tfrac{1}{2} + r^{(t)})/(n - 1)$. Induction shows
+$r^{(t)} \ge a_t$, where $a_{t+1} = (\tfrac{1}{2} + a_t)/(n - 1)$ solves
+directly to the stated geometric sum. Because $H$ contains at most two sign
+classes, at most $2t$ points in $H$ can have radius strictly smaller than
+$a_t$, yielding the paired mass caps (and if $|H| < 2t + 2$, the remaining
+sorted positions lie outside $H$ and satisfy $\mu_p \le 2(n - 2) < 1/a_t$).
+\end{proof}
+
+\noindent\textbf{Discrete Dirichlet step-size gap.}
+For a fixed permutation $\pi_j$ of a finite profile of $m = 15$ masses,
+evaluating the right-hand side of~\eqref{eq:discrete-test} at the continuous
+optimal obstacle profile $F_{\mathrm{cont}}$ from
+Proposition~\ref{prop:obstacle} gives a valid upper bound for that
+permutation. Note that when the interior order is not fixed, maximizing this
+discrete right-hand side by multi-start swap-ascent over permutations of the
+$11$ interior masses yields a \emph{heuristic lower bound} on the worst-case
+discrete ceiling over all $11!$ permutations, not an exhaustive certified upper
+bound.
+
+For the unweighted clipped profile ($\mu_i = 2$, two ties per end, where all
+interior permutations coincide), the single-coordinate ceiling lies strictly
+below $2$ for $n \le 7$ (Table~\ref{tab:unweighted}).
+
+\begin{table}[ht]
+  \centering
+  \caption{Discrete vs.\ continuous endpoint-test energy on unweighted clipped
+  profiles ($\mu_i = 2$, two points tied at each end).}
+  \label{tab:unweighted}
+  \begin{tabular}{rrrrrr}
+    \toprule
+    $n$ & $m = 2n + 1$ & $T = 2m$ & $E_{\mathrm{disc}}$ & $E_{\mathrm{cont}}$ & $E_{\mathrm{disc}} - 2$ \\
+    \midrule
+    5 & 11 & 22 & 1.74897 & 1.75204 & $-0.25103$ \\
+    6 & 13 & 26 & 1.84955 & 1.85237 & $-0.15045$ \\
+    7 & 15 & 30 & 1.93328 & 1.93590 & $-0.06672$ \\
+    8 & 17 & 34 & 2.00499 & 2.00745 & $+0.00499$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+For heavier $m = 15$ profiles, Table~\ref{tab:discrete-gaps} records
+representative endpoint-test gaps (uniform $15 \times 8$ gives $0.00262$, or
+$0.135\%$; extreme $12, 2, 8^{11}, 2, 12$ gives $0.00324$, or $0.163\%$). For
+the span test at $R = 20$ on uniform $15 \times 8$ ($T = 120$), the obstacle
+integral term $a(20)$ drops from $1.355212$ continuous to $1.341079$ discrete
+(a $1.043\%$ gap of $0.014133$), while the additive penalty term
+$+\lambda L_j$ is unchanged by discretization.
+
+On two-value $(2, M)$ profiles ($k$ points of mass $2$ and $15 - k$ points of
+mass $M$, $k \in \{1, \ldots, 13\}$) incorporating
+Propositions~\ref{prop:four-slot} and~\ref{prop:two-span}(2), we write
+$e_{22}, e_{2M}, e_{MM}$ for the continuous $E_{\mathrm{joint}}$ ceilings of
+the three coordinate types (and $e_{22,d}, e_{2M,d}, e_{MM,d}$ for the
+corresponding discrete values). For $k = 2$ on a coordinate of owner type
+$(2, M)$ (one unowned mass-$2$ end and one heavy owner of mass $M$), the $14$
+remaining points include both mass-$2$ points; assigning the three lightest
+remaining slots $(2, 2, M)$ yields endpoint masses $(A_j, B_j) = (4, 2M)$ or
+$(2 + M, 2 + M)$ depending on which end receives the second mass-$2$ point,
+and we take the maximum (at $M = 7$, $T = 95$, they yield $1.95630$ and
+$1.96953$, respectively). Across all $k \in \{1, \ldots, 13\}$ and valid
+$(p_{22}, p_{2M}, p_{MM})$, the continuous
+maximum is $2.008232$ at $k = 5$, $(p_{22}, p_{2M}, p_{MM}) = (2, 0, 5)$,
+$M = 4.80$, $T = 58.00$ ($e_{22} = 2.29856$, $e_{MM} = 1.89210$). Under
+multi-start swap-ascent over interior permutations (30 random restarts plus
+structured starts), the two-value $(2, M)$ family does \emph{not} close across
+all $M$: the discrete sweep peaks at $k = 5$, $(2, 0, 5)$, $M = 4.73$,
+$T = 57.30$ with a discrete lower bound of $2.000918 > 2$ (vs.\ $2.008135$
+continuous; $e_{22,d} = 2.28497$, $e_{MM,d} = 1.88730$). At the continuous
+argmax $M = 4.80$, $T = 58.00$, swap-ascent yields $2.000735 > 2$
+($e_{22,d} = 2.28879$, $e_{MM,d} = 1.88551$), while at $M = 5.00$, $T = 60.00$,
+it yields $1.999018 < 2$ (vs.\ $2.007318$ continuous; $e_{22,d} = 2.29495$,
+$e_{MM,d} = 1.88064$).
+
+\begin{table}[ht]
+  \centering
+  \caption{Representative discrete vs.\ continuous endpoint-test gaps for
+  $m = 15$, $\mu_i \ge 2$ (two points tied at each end). Differences are
+  computed from unrounded values. Uniform profiles are scale-invariant
+  (scaling all $\mu_i$ by $c > 0$ cancels in the Dirichlet quotient); in the
+  last row, $z = 8.17$ is the rounded owner-weight proxy
+  $(T - 2)/14 = 114.4/14 \approx 8.1714$ (rather than $T/15 = 7.76$).}
+  \label{tab:discrete-gaps}
+  \begin{tabular}{lrrrrr}
+    \toprule
+    Mass profile & $T$ & $E_{\mathrm{disc}}$ & $E_{\mathrm{cont}}$ & Gap & Rel.\ \% \\
+    \midrule
+    Uniform ($15 \times 2.0$)                  &  30.0 & 1.93328 & 1.93590 & 0.00262 & 0.135\% \\
+    Uniform ($15 \times 8.0$)                  & 120.0 & 1.93328 & 1.93590 & 0.00262 & 0.135\% \\
+    Heavy ends ($12, 2^{13}, 12$)              &  50.0 & 1.47194 & 1.47223 & 0.00029 & 0.020\% \\
+    Heavy pair ends ($12,12,2^{11},12,12$)     &  70.0 & 1.32520 & 1.32529 & 0.00010 & 0.007\% \\
+    Asymmetric ($12, 2^{14}$)                  &  40.0 & 1.70279 & 1.70407 & 0.00128 & 0.075\% \\
+    $2\times 2$ ends, $11\times 10.0$ interior & 118.0 & 2.64577 & 2.67495 & 0.02918 & 1.091\% \\
+    Single heavy interior ($14\times 2, 1\times 8$) &  36.0 & 2.03380 & 2.03972 & 0.00592 & 0.290\% \\
+    Extreme ($12, 2, 8^{11}, 2, 12$)           & 116.0 & 1.98972 & 1.99296 & 0.00324 & 0.163\% \\
+    $M{=}10, z{=}8.17$ ($10, 2, 8.4^{11}, 2, 10$) & 116.4 & 2.07721 & 2.08166 & 0.00445 & 0.214\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{The Irreducible Single-Coordinate Barrier and Operator Structure}
+\label{sec:barrier}
+
+To explore the worst case across \emph{general} $15$-point mass profiles $\mu_1 \le \cdots \le \mu_{15}$
+($\mu_1 = 2$), \texttt{analysis/analyze\_dim7\_barrier.py} searches structured
+two- and three-value seeds (including $[2,\, 3.9,\, 5^7,\, 10^6]$ and
+$[2,\, 4.235,\, 5^7,\, 10^6]$ in both constrained and unconstrained runs)
+plus $120$ random profiles, followed by coordinate-ascent refinement. For each
+candidate $\mu$, we test three pairings of the $14$ indices
+$\{2, \ldots, 15\}$ (excluding the untouched index $1$): \emph{adjacent}
+$\{(2,3), (4,5), \ldots, (14,15)\}$, \emph{opposite}
+$\{(2,15), (3,14), \ldots, (8,9)\}$, and \emph{shifted}
+$\{(2,9), (3,10), \ldots, (8,15)\}$, assigning at most one heavy owner per end.
+We apply the four-distinct-slot choice of Proposition~\ref{prop:four-slot} and
+enforce the span feasibility filter
+$\sum_j L_j \ge \mu_1^{-1} + \mu_2^{-1}$, while verifying
+Proposition~\ref{prop:two-span}(1)
+($\sum_j L_j \le 6(\mu_{15}^{-1} + \mu_{14}^{-1})$) at each optimum. For
+discrete evaluations, the $11$ interior masses are ordered by multi-start
+swap-ascent (seeded from smallest-at-edges, largest-at-edges, sorted orders,
+smallest-near-curvature-boundary $\tau$ or $T - \tau$, and random restarts,
+with $30$ random restarts at the final optimum). Table~\ref{tab:adv} and
+Figure~\ref{fig:ladder} summarize the results.
+
+\begin{table}[ht]
+  \centering
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \caption{General $15$-point adversarial search maxima in $\ell_1^7$ (all
+  attained with adjacent pairing: one coordinate of type $(\mu_2, M/2)$, three
+  of type $(M/2, M/2)$, and three of type $(M, M)$). Discrete entries are
+  multi-start swap-ascent lower bounds obtained by evaluating the continuous
+  obstacle profile $F_{\mathrm{cont}}$ on discrete knots (hence the
+  $2.011876$ figure, whereas Section~\ref{sec:ndim} computes the tighter exact
+  discrete concave-hull SDP optimum $F^*$, giving $2.011017$). Every optimum
+  satisfies Proposition~\ref{prop:two-span}(1) with
+  $\sum_j L_j = 11/M = 1.10000 \le 1.20000 = 12/M$.}
+  \label{tab:adv}
+  \begin{tabular}{@{}lrrrcl@{}}
+    \toprule
+    Regime & Avg $E_j$ & $T$ & $M$ & $z$ & Extremizing vector $\mu$ \\
+    \midrule
+    Cont., 4-slot                             & 2.018765 & 100.900 & 10.0 & 7.064 & $[2.0, 3.900, 5.0^7, 10.0^6]$ \\
+    Disc.\ LB, 4-slot                         & 2.011876 & 101.235 & 10.0 & 7.088 & $[2.0, 4.235, 5.0^7, 10.0^6]$ \\
+    Cont., 4-slot + Prop.~\ref{prop:anti-cluster}     & 2.018765 & 100.900 & 10.0 & 7.064 & $[2.0, 3.900, 5.0^7, 10.0^6]$ \\
+    Disc.\ LB, 4-slot + Prop.~\ref{prop:anti-cluster} & 2.011876 & 101.235 & 10.0 & 7.088 & $[2.0, 4.235, 5.0^7, 10.0^6]$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+  \centering
+  \begin{tikzpicture}[x=21cm,y=0.62cm,>=Stealth]
+    % Truncated x-axis: map energy v in [1.95, 2.27] to x = v - 1.95 in [0, 0.32]
+    \draw[->,gray!70] (0,0) -- (0.335,0) node[right,black,font=\small] {avg $E_j$};
+    \foreach \v in {1.95,2.00,2.05,2.10,2.15,2.20,2.25} {
+      \draw[gray!40] ({\v-1.95},0) -- ({\v-1.95},-0.14);
+      \node[below,font=\scriptsize] at ({\v-1.95},-0.14) {\v};
+    }
+    % Critical threshold line at 2.000
+    \draw[red!70!black,thick,dashed] ({2.00-1.95},0) -- ({2.00-1.95},7.7)
+      node[above,font=\scriptsize] {threshold $2.000$};
+
+    % Bars (bottom to top)
+    \def\bar#1#2#3#4{
+      \fill[#3] (0,{#1-0.30}) rectangle ({#2-1.95},{#1+0.30});
+      \node[left,font=\scriptsize] at (-0.005,#1) {#4};
+      \node[right,font=\scriptsize] at ({#2-1.95+0.003},#1) {#2};
+    }
+    \bar{7}{2.25322}{blue!35}{Gallinger endpoint ($1{+}G/2$, max-$G$ pt)}
+    \bar{6}{2.07328}{blue!45}{Gallinger span ($R{=}20, M{=}12, z{=}8$)}
+    \bar{5}{2.03389}{blue!55}{Unified $E_{\mathrm{joint}}$ (dual)}
+    \bar{4}{2.01188}{orange!65}{General 15-pt, 4-slot, disc.\ LB + Prop.~\ref{prop:anti-cluster}}
+    \bar{3}{2.01154}{blue!65}{Unified $E_{\mathrm{joint}}$ (symmetric)}
+    \bar{2}{2.00092}{orange!40}{Two-value $(2, M)$, disc.\ LB ($k{=}5, M{=}4.73$)}
+    \bar{1}{1.99400}{green!50!black!60}{Uniform-heavy + Prop.~\ref{prop:four-slot}}
+  \end{tikzpicture}
+  \caption{Comparison of single-coordinate energy bounds in dimension seven
+  ($n = 7$, $m = 15$) relative to the target threshold $2$. Note the truncated
+  horizontal axis starting at $1.95$ and that bars compare distinct,
+  non-nested quantities: global or symmetric continuous grid bounds (blue),
+  subfamily grid maxima (green, numerically below $2$), and heuristic
+  discrete swap-ascent lower bounds on worst-case ceilings (orange).}
+  \label{fig:ladder}
+\end{figure}
+
+Adding Proposition~\ref{prop:anti-cluster} leaves both the continuous and
+discrete search maxima unchanged ($2.018765$ continuous and $2.011876$
+discrete) because the extremizer is approximately scale-invariant in the heavy
+tiers $(M/2, M)$ and already satisfies the Proposition~\ref{prop:anti-cluster}
+caps at $M = 10$:
+\[
+  \mu^* \approx \{2, \mu_2\} \cup \{M/2\}^7 \cup \{M\}^6
+\]
+with $\mu_2 \approx 0.42 M$ (for the discrete optimum). Under adjacent pairing
+this produces three coordinates of type $(M/2, M/2)$, one of type
+$(\mu_2, M/2)$, and three of type $(M, M)$. On the four lighter coordinates,
+the upper span bounds $1/(M/2)$ and $2/M$ match while the endpoint constraint
+dominates; on the three $(M, M)$ coordinates, the tight span bound pulls the
+average back toward $2$. Because Table~\ref{tab:adv} tests only $3$ pairings
+out of $14!/(2^7 \cdot 7!) = 135{,}135$ (and uses swap-ascent over interior
+permutations), it provides a heuristic lower bound on the true
+single-coordinate ceiling, indicating that single-coordinate bounds of this
+form cannot fall below $2$.
+
+\subsection{Why Single-Coordinate Tests Hit a Wall: PSD Operator View}
+
+Let $u \in \R^m$ be the unit vector $u_i = \sqrt{\mu_i / T}$. For each
+coordinate $j$ and cut $k \in \{1, \ldots, m - 1\}$, let $v_{j,k} \in \R^m$
+be the orthogonal projection of $i \mapsto \sqrt{\mu_i}\mathbf{1}_{i \in C_{j,k}}$
+onto $u^\perp$. Then the symmetric positive semidefinite (PSD) operator
+$\mathcal{L}_j = \sum_{k=1}^{m-1} g_{j,k}\, v_{j,k} v_{j,k}^\top$ satisfies
+the matrix form of~\eqref{eq:total-energy}--\eqref{eq:weighted-quad}:
+\begin{equation}\label{eq:psd}
+  \sum_{j=1}^n \mathcal{L}_j = I_m - u u^\top,
+  \qquad 0 \preceq \mathcal{L}_j \preceq I_m - u u^\top,
+  \qquad \sum_{j=1}^n \tr(\mathcal{L}_j) = m - 1,
+\end{equation}
+where $\preceq$ and $\succeq$ denote the Loewner (PSD) order.
+Taking the trace of the square of~\eqref{eq:psd} produces a cross-coordinate
+conservation law that every single-coordinate test discards:
+\[
+  \sum_{j=1}^n \tr(\mathcal{L}_j^2)
+  + \sum_{j \neq l} \tr(\mathcal{L}_j \mathcal{L}_l) = m - 1.
+\]
+Single-coordinate Dirichlet bounds only enforce $\mathcal{L}_j \preceq I_m - uu^\top$,
+leaving the nonnegative overlap $\sum_{j \neq l} \tr(\mathcal{L}_j \mathcal{L}_l)$
+unused. Table~\ref{tab:psd} reports these quantities on the $2n$-point signed
+half-basis cross-polytope ($r_i = \tfrac{1}{2}$, $\mu_i = 2$, verified to
+maximum entry error $< 10^{-12}$ in \texttt{analysis/\allowbreak analyze\_dim7\_barrier.py}),
+where the spectral values are $\tr(\mathcal{L}_j) = 2 - 1/n$,
+$\tr(\mathcal{L}_j^2) = 1 + (1 - 1/n)^2$, and
+$\sum_{j \neq l} \tr(\mathcal{L}_j \mathcal{L}_l) = 1 - 1/n$.
+
+\begin{table}[ht]
+  \centering
+  \caption{PSD operator spectrum on the $2n$-point signed half-basis
+  cross-polytope compared against the unclipped ($A = B = 2$)
+  single-coordinate continuous endpoint bound $1 + \frac{1}{2}\log(2n - 1)$.
+  Here $\mathrm{Cross} = \sum_{j \neq l} \tr(\mathcal{L}_j \mathcal{L}_l)$,
+  $\mathrm{Avg}\;\tr(\mathcal{L}_j \mathcal{L}_l) = \mathrm{Cross}/(n(n-1))$,
+  and $\mathrm{Share\;\%} = \mathrm{Cross}/(m - 1)$.}
+  \label{tab:psd}
+  \begin{tabular}{rrrrrrrr}
+    \toprule
+    $n$ & $m = 2n$ & $\tr(\mathcal{L}_j)$ & $\tr(\mathcal{L}_j^2)$ & Avg $\tr(\mathcal{L}_j \mathcal{L}_l)$ & Cross & Share \% & $E_{\mathrm{cont}}$ ($A{=}B{=}2$) \\
+    \midrule
+    5 & 10 & 1.80000 & 1.64000 & 0.04000 & 0.80000 & 8.89\% & 2.09861 \\
+    6 & 12 & 1.83333 & 1.69444 & 0.02778 & 0.83333 & 7.58\% & 2.19895 \\
+    7 & 14 & 1.85714 & 1.73469 & 0.02041 & 0.85714 & 6.59\% & 2.28247 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+For a hypothetical clipped $(2n + 1)$-point configuration, every nonconstant
+coordinate has two disjoint tied pairs $(a_-, b_-)$ at $\ell_j$ and
+$(a_+, b_+)$ at $h_j$. The three vectors $u$,
+$e_{a_-}/\sqrt{\mu_{a_-}} - e_{b_-}/\sqrt{\mu_{b_-}}$, and
+$e_{a_+}/\sqrt{\mu_{a_+}} - e_{b_+}/\sqrt{\mu_{b_+}}$ are linearly independent
+and all lie in $\ker(\mathcal{L}_j)$ (each tied pair lies on the same side of
+every positive gap $g_{j,k} > 0$ and is orthogonal to $u$), forcing
+$\operatorname{rank}(\mathcal{L}_j) \le (2n + 1) - 3 = 2n - 2$ (and rank~$0$
+if constant), while the average trace is $2$. If all eigenvalues of every
+$\mathcal{L}_j$ remain bounded by $1 - c$, then
+$\sum_{j=1}^n \tr(\mathcal{L}_j^2) \le (1 - c)\sum_{j=1}^n \tr(\mathcal{L}_j) = 2n(1 - c)$,
+so $\sum_{j \neq l} \tr(\mathcal{L}_j \mathcal{L}_l) \ge 2nc$ and the average
+cross-overlap per coordinate satisfies
+$\frac{1}{n}\sum_{j \neq l} \tr(\mathcal{L}_j \mathcal{L}_l) \ge 2c$.
+
+\subsection{Conclusions and Open Directions}
+
+The decoupled analytic framework verified in Lean~4.36 resolves Kusner's
+conjecture through dimension six, while unified per-coordinate obstacle
+coupling reduces the dimension-seven excess from $+0.253221$ to $+0.033894$
+($86.6\%$) under the grid-evaluated dual bound and to $+0.011536$ ($95.4\%$)
+on the symmetric slice. Adding the four structural tightenings leaves a
+heuristic discrete search lower bound of at least $+0.011876$ (at most a
+$95.3\%$ reduction). Section~\ref{sec:ndim} extends this picture to general
+dimension $n$ and multi-coordinate coupling, establishing exact Picone strong
+duality for single-coordinate relaxations, a $\frac{1}{2}\log n + \log 2 + \frac{1}{2} + o(1)$
+asymptotic ceiling for all single-coordinate methods, a sharp $k/n \to 1/3$
+phase boundary for disjoint-block $k$-coordinate relaxations, and empirical
+evidence of rapid multi-coordinate SDP collapse on the surviving $n = 7$
+bimodal profile. Three concrete research directions stand out:
+\begin{enumerate}
+  \item \textbf{Formalize $e(\ell_1^7) \le 15$:} The unified bound
+  $E_{\mathrm{joint}}$ leaves a grid-scanned margin of $0.09184017$ (computed
+  from unrounded values $2.1428571429 - 2.0510169764 = 0.0918401664$) below
+  $15/7$ at $n = 7, m = 16$ (Section~\ref{sec:ndim}), making a certified
+  branch-and-bound proof in Lean~4 a realistic next milestone one point above
+  Kusner's $14$.
+  \item \textbf{Multi-coordinate overlap lemmas for $e(\ell_1^7) = 14$:}
+  On the bimodal profile $\{2, 4.235\} \cup \{5\}^7 \cup \{10\}^6$, coupling
+  just $k = 2$ coordinates pushes the heuristic $7$-coordinate average below
+  $2$ ($1.996433$), and $k = 7$ drops it to $1.370220$. Turning the
+  spectral-leakage law
+  $\sum_{j \neq l} \tr(\mathcal{L}_j \mathcal{L}_l) = (m - 1) - \sum_j \tr(\mathcal{L}_j^2)$
+  into a permutation-free lower bound (or directly excluding the narrow
+  bimodal star metric at $M \in [10, 12]$) is the cleanest route to closing
+  dimension seven.
+  \item \textbf{Linear-fraction coupling for asymptotic Kusner:}
+  By Theorem~\ref{thm:kblock}, any general-$n$ proof must couple at least
+  $k \ge n/3$ coordinates simultaneously via global rank, orthogonality, or
+  metric-embedding constraints rather than local $k$-coordinate marginals.
+\end{enumerate}
+
+\section{General-Dimension Operator Barriers and Multi-Coordinate Coupling}
+\label{sec:ndim}
+
+The dimension-seven barrier observed in Section~\ref{sec:barrier} raises three
+general questions: (1)~could a higher-rank SDP dual of the single-coordinate
+constraint $\mathcal{L}_j \preceq I_m - uu^\top$ beat the rank-1 test-function
+bound $E_{\mathrm{joint}}$? (2)~how do explicit single-coordinate upper bounds
+on $e(\ell_1^n)$ behave across all $n$? and (3)~how many coordinates $k$ must
+be coupled simultaneously in $\sum_{j \in S} \mathcal{L}_j \preceq I_m - uu^\top$
+before the target threshold $2$ becomes reachable? All computations in this
+section are produced by the pure-Rust zero-dependency engine
+\texttt{analysis/\allowbreak ndim\_barrier/\allowbreak src/\allowbreak ndim\_barrier.rs}
+and stored in
+\texttt{analysis/\allowbreak ndim\_barrier/\allowbreak results.json}.
+
+\subsection{Continuous and Discrete Picone Strong Duality}
+
+While Sections~\ref{sec:verified}--\ref{sec:barrier} use $1$-based point
+indexing $1, \ldots, m$ with prefix masses
+$t_{j,k} = \sum_{i \le k} \mu_{\pi_j(i)}$, Section~\ref{sec:ndim} and the
+accompanying Rust engine switch to $0$-based indexing $0, \ldots, m - 1$ with
+prefix masses $t_k = \sum_{i < k} \mu_i$ ($t_0 = 0$, $t_m = T$). Throughout,
+$I_{m-1}$ denotes the identity operator on the $(m - 1)$-dimensional subspace
+$u^\perp$ where $u_i = \sqrt{\mu_i / T}$; in this coordinate representation,
+every rank-1 dual matrix $X = w w^\top$ ($w \perp u$) corresponds directly to
+a single discrete Dirichlet test function
+$F_k = \sum_{i < k} \sqrt{\mu_i}\, w_i = v_k^\top w$ satisfying
+$F_0 = F_m = 0$.
+
+For reciprocal masses $\mu_0, \ldots, \mu_{m-1} \ge 2$, total mass
+$T = \sum_{i=0}^{m-1} \mu_i$, and cut factor $q_T(t) = t(T - t)/T$, define
+the projected cut vectors
+\[
+  v_{k,i} = \sqrt{\mu_i}\bigl(\mathbf{1}_{i < k} - t_k / T\bigr),
+  \qquad \|v_k\|_2^2 = q_T(t_k).
+\]
+Because terminal clipping ties at least two points at each coordinate extreme,
+only interior cuts $k \in \{2, \ldots, m - 2\}$ can carry positive gaps. For a
+span cap $L > 0$, consider the single-coordinate SDP:
+\begin{align*}
+  \text{(Primal)} &\quad \max_{g \ge 0} \sum_{k=2}^{m-2} q_T(t_k)\, g_k
+  \quad\text{s.t.}\quad
+  \mathcal{L}(g) = \sum_{k=2}^{m-2} g_k v_k v_k^\top \preceq I_{m-1},\;\;
+  \sum_{k=2}^{m-2} g_k \le L, \\
+  \text{(Dual)} &\quad \min_{X \succeq 0,\; \lambda \ge 0} \tr(X) + \lambda L
+  \quad\text{s.t.}\quad
+  v_k^\top X v_k + \lambda \ge q_T(t_k) \;\;(2 \le k \le m - 2).
+\end{align*}
+
+\begin{theorem}[Continuous and Discrete Picone Strong Duality]\label{thm:picone}
+For every $m \ge 4$, every positive mass vector $\mu \in \R_{>0}^m$, and
+every $L > 0$:
+\begin{enumerate}
+  \item[(a)] \textbf{Discrete exactness.} Define
+  $\phi_k(\lambda) = \sqrt{\pospart{q_T(t_k) - \lambda}}$ for
+  $k \in \{2, \ldots, m - 2\}$ and $\phi_0 = \phi_1 = \phi_{m-1} = \phi_m = 0$,
+  and let $F^*(\lambda) = (F_0^*, \ldots, F_m^*)$ be the upper concave hull
+  of $\{(t_k, \phi_k(\lambda))\}_{k=0}^m$ evaluated at the knots
+  $t_0, \ldots, t_m$, with discrete Dirichlet energy
+  \[
+    E_{\mathrm{obs}}^{\mathrm{disc}}(\lambda)
+    = \sum_{i=0}^{m-1} \frac{(F_{i+1}^* - F_i^*)^2}{\mu_i}.
+  \]
+  Write $q_{\max} = \max_{2 \le k \le m-2} q_T(t_k)$. Then the
+  single-coordinate SDP has exact zero duality gap, always admits a rank-1
+  optimal dual matrix $X^* = w^* (w^*)^\top$, and satisfies
+  \[
+    \mathrm{SDP\;Primal} = \mathrm{SDP\;Dual}
+    = \min_{0 \le \lambda \le q_{\max}}
+    \bigl(E_{\mathrm{obs}}^{\mathrm{disc}}(\lambda) + \lambda L\bigr).
+  \]
+  \item[(b)] \textbf{Continuous Sturm--Liouville strong duality.} Let
+  $0 < A \le C < T$ (with $B = T - C$) and $L > 0$. Consider the continuous
+  primal measure problem
+  \[
+    \begin{aligned}
+      &\sup_{\nu \ge 0} \int_{[A, C]} q_T(t)\,\mathrm{d}\nu(t) \\
+      &\quad\text{s.t.}\quad
+      \int_{[A, C]} S(t)^2\,\mathrm{d}\nu(t) \le \int_0^T S'(t)^2\,\mathrm{d}t
+      \;\;(\forall S \in H_0^1(0, T)),\quad
+      \nu([A, C]) \le L,
+    \end{aligned}
+  \]
+  over finite nonnegative Borel measures $\nu$ supported on $[A, C]$, where
+  $H_0^1(0, T)$ denotes the continuous piecewise $C^1$ (or Sobolev) test
+  functions vanishing at $0$ and $T$. For any $\lambda \in [0, T/4)$ in
+  Proposition~\ref{prop:obstacle} Case~4 with optimal profile $\phi_\lambda$
+  and active interval $[t_L, t_R] \subseteq [A, C]$, one has
+  \begin{equation}\label{eq:sl-picone}
+    -\frac{\phi_\lambda''(t)}{\phi_\lambda(t)}
+    = \frac{1 - 4\lambda/T}{4\bigl(q_T(t) - \lambda\bigr)^2} > 0
+    \qquad (t \in (t_L, t_R)).
+  \end{equation}
+  The Borel measure $\nu_\lambda$ having density
+  $\frac{1 - 4\lambda/T}{4(q_T(t)-\lambda)^2}\,\mathrm{d}t$ on $(t_L, t_R)$
+  plus boundary Dirac masses $w_L(\lambda)\delta_{t_L} + w_R(\lambda)\delta_{t_R}$
+  with
+  \[
+    w_L(\lambda) = \frac{\phi_\lambda(t_L)/t_L - \phi_\lambda'(t_L^+)}{\phi_\lambda(t_L)},
+    \qquad
+    w_R(\lambda) = \frac{\phi_\lambda'(t_R^-) + \phi_\lambda(t_R)/(T - t_R)}{\phi_\lambda(t_R)}
+  \]
+  (reducing to $q_T(C)^{-1}\delta_C$ in Case~2, $q_T(A)^{-1}\delta_A$ in
+  Case~3, $\min(L, q_T(A)^{-1})\delta_A$ when $A = C$, and $L\delta_{T/2}$ in
+  the limit $\lambda^* \uparrow T/4$ when $T/2 \in [A, C]$ and $L \le 4/T$)
+  achieves exact zero duality gap, with primal supremum equal to
+  $E_{\mathrm{joint}}(T, A, B, L)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For (a), restricting the dual matrix to rank-1, write $X = w w^\top$ with
+$w \perp u$, and set $F_0 = 0$ and $F_k = \sum_{i < k} \sqrt{\mu_i}\, w_i$.
+Then $F_m = \sqrt{T}(u^\top w) = 0$, $v_k^\top w = F_k$, and
+$\tr(w w^\top) = \|w\|_2^2 = \sum_{i=0}^{m-1}(F_{i+1} - F_i)^2 / \mu_i$.
+Hence the rank-1 dual constraint reads $F_k^2 \ge \pospart{q_T(t_k) - \lambda}$
+for $2 \le k \le m - 2$, i.e., $F_k \ge \phi_k(\lambda)$ after replacing $F$ by
+$|F|$ (which cannot increase Dirichlet energy). For fixed $\lambda$, the
+unique minimizer of the strictly convex Dirichlet energy subject to
+$F_k \ge \phi_k(\lambda)$ with $F_0 = F_m = 0$ is the upper concave hull
+$F^*(\lambda)$ evaluated at $t_0, \ldots, t_m$: if any interior point $k$ lay
+strictly below the secant joining its neighbors, raising it would reduce
+energy, whereas if $F_k^* > \phi_k(\lambda)$ lay strictly above the secant,
+lowering it toward the secant would strictly reduce energy while preserving
+feasibility.
+
+For any $\lambda \in [0, q_{\max})$, $F^*(\lambda) \not\equiv 0$. Because
+$\phi_1 = \phi_{m-1} = 0$, $F_1^*$ and $F_{m-1}^*$ lie strictly above
+$\phi_1 = \phi_{m-1} = 0$ in the interiors of the boundary linear segments to
+$(0, 0)$ and $(T, 0)$, so $F_k^* > 0$ for all $1 \le k \le m - 1$ and the
+slope jumps at $k = 1$ and $k = m - 1$ vanish. Define the discrete Picone
+weights
+\[
+  g_k(\lambda) = \frac{1}{F_k^*}\!\left(
+    \frac{F_k^* - F_{k-1}^*}{\mu_{k-1}} - \frac{F_{k+1}^* - F_k^*}{\mu_k}
+  \right) \ge 0 \qquad (2 \le k \le m - 2).
+\]
+Concavity of $F^*$ ensures $g_k(\lambda) \ge 0$, and $g_k(\lambda) > 0$ holds
+only at strict concavity vertices where $F_k^* = \phi_k(\lambda)$, so
+$(F_k^*)^2 = q_T(t_k) - \lambda$ whenever $g_k(\lambda) > 0$. Now take any
+vector $S = (S_0, \ldots, S_m)$ with $S_0 = S_m = 0$, and write
+$r_k = S_k / F_k^*$ for $1 \le k \le m - 1$. On every interior interval
+$i \in \{1, \ldots, m - 2\}$ (where $F_i^*, F_{i+1}^* > 0$), expanding yields
+the exact discrete Picone identity
+\begin{equation}\label{eq:disc-picone}
+  \frac{(S_{i+1} - S_i)^2}{\mu_i}
+  - \frac{F_{i+1}^* - F_i^*}{\mu_i}\!\left(
+    \frac{S_{i+1}^2}{F_{i+1}^*} - \frac{S_i^2}{F_i^*}
+  \right)
+  = \frac{F_i^* F_{i+1}^* (r_{i+1} - r_i)^2}{\mu_i} \ge 0.
+\end{equation}
+On the two boundary intervals $i = 0$ and $i = m - 1$ (where $F_0^* = S_0 = 0$
+and $F_m^* = S_m = 0$), adopting the convention $S_0^2 / F_0^* = S_m^2 / F_m^* = 0$
+gives exact equality $S_1^2/\mu_0 - (F_1^*/\mu_0)(S_1^2/F_1^*) = 0$ and
+$S_{m-1}^2/\mu_{m-1} - (F_{m-1}^*/\mu_{m-1})(S_{m-1}^2/F_{m-1}^*) = 0$.
+Summing~\eqref{eq:disc-picone} over $i = 0, \ldots, m - 1$ and telescoping
+gives
+\[
+  \sum_{i=0}^{m-1} \frac{(S_{i+1} - S_i)^2}{\mu_i}
+  \ge \sum_{k=1}^{m-1} \frac{S_k^2}{F_k^*}\!\left(
+    \frac{F_k^* - F_{k-1}^*}{\mu_{k-1}} - \frac{F_{k+1}^* - F_k^*}{\mu_k}
+  \right)
+  = \sum_{k=2}^{m-2} g_k(\lambda)\, S_k^2,
+\]
+so $\mathcal{L}(g(\lambda)) \preceq I_{m-1}$ on $u^\perp$, with equality at
+$S = F^*$. Setting $S = F^*$ also gives
+\[
+  \tr(\mathcal{L}(g(\lambda)))
+  = \sum_{k=2}^{m-2} g_k(\lambda)\, q_T(t_k)
+  = \sum_{k=2}^{m-2} g_k(\lambda)\bigl((F_k^*)^2 + \lambda\bigr)
+  = E_{\mathrm{obs}}^{\mathrm{disc}}(\lambda) + \lambda \sum_{k=2}^{m-2} g_k(\lambda).
+\]
+Furthermore, for any $\lambda \in [0, q_{\max})$ and any $\lambda' \ge 0$,
+applying $\mathcal{L}(g(\lambda)) \preceq I_{m-1}$ to $S = F^*(\lambda')$ and
+using $F_k^*(\lambda')^2 \ge \pospart{q_T(t_k) - \lambda'} \ge q_T(t_k) - \lambda'$
+yields
+\begin{equation}\label{eq:disc-subgrad}
+  E_{\mathrm{obs}}^{\mathrm{disc}}(\lambda')
+  \ge \sum_{k=2}^{m-2} g_k(\lambda)\, F_k^*(\lambda')^2
+  \ge \sum_{k=2}^{m-2} g_k(\lambda)\bigl(q_T(t_k) - \lambda'\bigr)
+  = E_{\mathrm{obs}}^{\mathrm{disc}}(\lambda)
+    - (\lambda' - \lambda)\sum_{k=2}^{m-2} g_k(\lambda).
+\end{equation}
+Since $E_{\mathrm{obs}}^{\mathrm{disc}}(\lambda) = 0$ for
+$\lambda \ge q_{\max}$, \eqref{eq:disc-subgrad} expresses
+$E_{\mathrm{obs}}^{\mathrm{disc}}$ as a pointwise supremum of affine
+functions (hence convex on $[0, \infty)$) and identifies
+$-\sum_{k=2}^{m-2} g_k(\lambda)$ as a subgradient at every
+$\lambda \in [0, q_{\max})$. Moreover, for any $\lambda, \lambda_0 \in [0, q_{\max})$,
+adding $\delta = \|\phi(\lambda) - \phi(\lambda_0)\|_\infty$ to the interior
+entries $F_1^*(\lambda_0), \ldots, F_{m-1}^*(\lambda_0)$ (fixing
+$F_0^* = F_m^* = 0$) preserves discrete concavity at every knot and majorizes
+$\phi(\lambda)$, so $\|F^*(\lambda) - F^*(\lambda_0)\|_\infty \le \delta$ by
+minimality and symmetry. Because $F_k^*(\lambda_0) > 0$ for
+$1 \le k \le m - 1$, it follows that $\lambda \mapsto g(\lambda)$ is
+continuous on $[0, q_{\max})$. Pairing~\eqref{eq:disc-subgrad} with the
+reversed inequality obtained by swapping $\lambda$ and $\lambda'$ shows that
+$E_{\mathrm{obs}}^{\mathrm{disc}}$ is $C^1$ on $(0, q_{\max})$ with
+derivative $-\sum_{k=2}^{m-2} g_k(\lambda)$, and has right derivative
+$-\sum_{k=2}^{m-2} g_k(0)$ at $\lambda = 0$.
+
+Now let $\lambda^*$ minimize
+$E_{\mathrm{obs}}^{\mathrm{disc}}(\lambda) + \lambda L$ over $[0, q_{\max}]$.
+\begin{itemize}
+  \item If $\lambda^* \in [0, q_{\max})$, set $g^* = g(\lambda^*)$.
+  First-order optimality yields $\sum_{k=2}^{m-2} g_k(\lambda^*) = L$ when
+  $\lambda^* \in (0, q_{\max})$, and right-derivative optimality yields
+  $\sum_{k=2}^{m-2} g_k(0) \le L$ when $\lambda^* = 0$. In both cases,
+  complementary slackness $\lambda^*(L - \sum_k g_k^*) = 0$ holds directly,
+  $\mathcal{L}(g^*) \preceq I_{m-1}$, and
+  \[
+    \mathrm{SDP\;Primal} \ge \tr(\mathcal{L}(g^*))
+    = E_{\mathrm{obs}}^{\mathrm{disc}}(\lambda^*) + \lambda^* L
+    = \mathrm{Rank\text{-}1\;Dual} \ge \mathrm{SDP\;Dual} \ge \mathrm{SDP\;Primal},
+  \]
+  forcing equality throughout.
+  \item If $\lambda^* = q_{\max}$ (so $E_{\mathrm{obs}}^{\mathrm{disc}}(\lambda^*) = 0$),
+  let $K = \{k \in \{2, \ldots, m - 2\} : q_T(t_k) = q_{\max}\}$. By strict
+  concavity of $q_T$, $|K| \in \{1, 2\}$. If $K = \{k_0\}$, then for small
+  $\varepsilon > 0$ lowering $\lambda = q_{\max} - \varepsilon$ yields a
+  single-peak triangle at $k_0$ of energy
+  $\varepsilon(1/t_{k_0} + 1/(T - t_{k_0})) = \varepsilon / q_{\max}$;
+  optimality forces $L \le 1/q_{\max}$, so setting $g_{k_0}^* = L$ (and all
+  other entries $0$) gives
+  $\mathcal{L}(g^*) = L v_{k_0} v_{k_0}^\top \preceq L q_{\max} I_{m-1} \preceq I_{m-1}$
+  and $\tr(\mathcal{L}(g^*)) = q_{\max} L = \lambda^* L$. If
+  $K = \{k_1, k_2\}$ with $k_1 < k_2$ (so $t_{k_1} + t_{k_2} = T$ and
+  $T - t_{k_2} = t_{k_1}$), lowering $\lambda = q_{\max} - \varepsilon$ yields
+  a trapezoid equal to $\sqrt{\varepsilon}$ on $[t_{k_1}, t_{k_2}]$ of energy
+  $\varepsilon/t_{k_1} + \varepsilon/(T - t_{k_2}) = 2\varepsilon/t_{k_1}$;
+  optimality forces $L \le 2/t_{k_1}$. Setting
+  $g_{k_1}^* = g_{k_2}^* = L/2$ (and all other entries $0$) gives, for any
+  $S$ with $S_0 = S_m = 0$,
+  \[
+    \frac{L}{2}(S_{k_1}^2 + S_{k_2}^2)
+    \le \frac{S_{k_1}^2}{t_{k_1}} + \frac{S_{k_2}^2}{T - t_{k_2}}
+    \le \sum_{i=0}^{k_1-1}\frac{(S_{i+1}-S_i)^2}{\mu_i}
+      + \sum_{i=k_2}^{m-1}\frac{(S_{i+1}-S_i)^2}{\mu_i}
+    \le \sum_{i=0}^{m-1}\frac{(S_{i+1}-S_i)^2}{\mu_i}
+  \]
+  by Cauchy--Schwarz on the two disjoint end segments, so
+  $\mathcal{L}(g^*) \preceq I_{m-1}$, $\sum_k g_k^* = L$, and
+  $\tr(\mathcal{L}(g^*)) = q_{\max} L = \lambda^* L$.
+\end{itemize}
+
+For (b), weak duality follows from integrating
+$S(t)^2\,\mathrm{d}\nu(t) \le \int_0^T S'(t)^2\,\mathrm{d}t$ for any feasible
+$(\nu, \lambda, F)$:
+\[
+  \int_{[A, C]} q_T(t)\,\mathrm{d}\nu(t)
+  \le \int_{[A, C]} \bigl(F(t)^2 + \lambda\bigr)\,\mathrm{d}\nu(t)
+  \le \int_0^T F'(t)^2\,\mathrm{d}t + \lambda L.
+\]
+To prove exactness, first note that differentiating
+$\phi_\lambda(t) = (q_T(t) - \lambda)^{1/2}$ twice on $(t_L, t_R)$ using
+$q_T'(t) = 1 - 2t/T$ and $q_T''(t) = -2/T$ yields
+\[
+  -\frac{\phi_\lambda''(t)}{\phi_\lambda(t)}
+  = \frac{(q_T'(t))^2 - 2 q_T''(t)(q_T(t) - \lambda)}{4(q_T(t) - \lambda)^2}
+  = \frac{(1 - 2t/T)^2 + \frac{4}{T}(t - t^2/T - \lambda)}{4(q_T(t) - \lambda)^2}
+  = \frac{1 - 4\lambda/T}{4(q_T(t) - \lambda)^2} > 0,
+\]
+establishing~\eqref{eq:sl-picone}. For any $S \in H_0^1(0, T)$, writing
+$r = S/\phi_\lambda$ gives the continuous Picone identity
+$(S')^2 - \bigl(\phi_\lambda' S^2 / \phi_\lambda\bigr)' = \phi_\lambda^2 (r')^2 - (\phi_\lambda''/\phi_\lambda) S^2$
+on $(0, t_L)$, $(t_L, t_R)$, and $(t_R, T)$ (with $\phi_\lambda'' = 0$ on the
+linear ramps, and boundary terms at $0, T$ vanishing since
+$S(t)^2/t \le \int_0^t (S')^2 \to 0$ as $t \to 0^+$ and symmetrically at $T$).
+Integrating over all three subintervals and collecting the slope jumps at
+$t_L$ and $t_R$ yields
+$\int_0^T (S')^2\,\mathrm{d}t \ge \int_{[A, C]} S^2\,\mathrm{d}\nu_\lambda$,
+with $w_L(\lambda), w_R(\lambda) \ge 0$ (vanishing when $t_L = \tau$ or
+$t_R = T - \tau$) and equality at $S = \phi_\lambda$. Since
+$\phi_\lambda(t)^2 = q_T(t) - \lambda$ on
+$\operatorname{supp}(\nu_\lambda) \subseteq [t_L, t_R] \subseteq [A, C]$,
+setting $S = \phi_\lambda$ gives
+\[
+  \int_{[A, C]} q_T(t)\,\mathrm{d}\nu_\lambda(t)
+  = \int_{[A, C]} \bigl(\phi_\lambda(t)^2 + \lambda\bigr)\,\mathrm{d}\nu_\lambda(t)
+  = \mathcal{E}_{\mathrm{obs}}(T, A, B, \lambda) + \lambda\,\nu_\lambda([A, C]).
+\]
+The same formula holds in Cases~2 and~3 (with $\nu_\lambda = q_T(C)^{-1}\delta_C$
+or $q_T(A)^{-1}\delta_A$, since Cauchy--Schwarz yields
+$S(t^*)^2/q_T(t^*) = S(t^*)^2(1/t^* + 1/(T-t^*)) \le \int_0^T (S')^2$ for any
+$t^* \in (0, T)$). If $A = C$, minimizing $(q_T(A) - \lambda)_+/q_T(A) + \lambda L$
+gives $\min(1, L q_T(A))$, attained by $\nu^* = \min(L, q_T(A)^{-1})\delta_A$.
+Assume now $A < C$, and let $q_{[A,C]} = \max_{t \in [A, C]} q_T(t)$.
+By the continuous analogue of~\eqref{eq:disc-subgrad}, applying $\nu_\lambda$
+to $\phi_{\lambda'}$ gives
+$\mathcal{E}_{\mathrm{obs}}(\lambda') \ge \mathcal{E}_{\mathrm{obs}}(\lambda) - (\lambda' - \lambda)\nu_\lambda([A, C])$
+for all $\lambda, \lambda' \in [0, q_{[A,C]})$. Moreover,
+$\lambda \mapsto \nu_\lambda([A, C])$ is continuous on $[0, q_{[A,C]})$ (at
+$t_L = t_R = \tau$, the interior arc vanishes and $w_L + w_R = 1/q_T(\tau)$
+matches Cases~2 and~3 continuously), so $\mathcal{E}_{\mathrm{obs}}$ is convex
+and $C^1$ on $(0, q_{[A,C]})$ with derivative $-\nu_\lambda([A, C])$ and right
+derivative $-\nu_0([A, C])$ at $0$. Let $\lambda^*$ minimize
+$\mathcal{E}_{\mathrm{obs}}(\lambda) + \lambda L$ on $[0, q_{[A,C]}]$:
+if $\lambda^* \in (0, q_{[A,C]})$, then $\nu_{\lambda^*}([A, C]) = L$;
+if $\lambda^* = 0$, then $\nu_0([A, C]) \le L$; in either case
+complementary slackness holds and $\nu_{\lambda^*}$ attains
+$E_{\mathrm{joint}}(T, A, B, L)$. Finally, if $\lambda^* = q_{[A,C]}$:
+when $T/2 \notin [A, C]$, $q_{[A,C]}$ is attained at a unique endpoint
+$t^* \in \{A, C\}$ where the triangle variation forces $L \le 1/q_T(t^*)$, so
+$\nu^* = L\delta_{t^*}$ is feasible and attains $L q_T(t^*) = \lambda^* L$;
+when $T/2 \in [A, C]$, the trapezoid variation of Proposition~\ref{prop:obstacle}(b)
+gives energy $2\varepsilon/t_-'$ with $2/t_-' \to 4/T$, so $\lambda^* = T/4$
+occurs if and only if $L \le 4/T$, in which case $\nu^* = L\delta_{T/2}$ is
+feasible and attains $\frac{T}{4} L = E_{\mathrm{joint}}(T, A, B, L)$.
+\end{proof}
+
+Table~\ref{tab:picone-disc} reports all $11$ duality-certified discrete SDP
+instances solved by the pure-Rust primal log-det barrier solver with
+tight-eigenspace dual extraction and polish (Jacobi diagonal Hessian scaling
+and cancellation-free Armijo line search): the maximum duality gap is
+$8.92 \times 10^{-12}$, concave-hull agreement ranges from $6.84 \times 10^{-13}$
+to $8.38 \times 10^{-12}$, and
+$\lambda_{\max}(\mathcal{L}(g^*)) \le 1 + 4.44 \times 10^{-16}$.
+Table~\ref{tab:picone-cont} records the $4$-regime continuous Picone measure
+verification ($250$ equal intervals; $\lambda_{\max, 60}$ checked via $60$-bin
+Jacobi eigendecomposition).
+
+\begin{table}[ht]
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{1.6pt}
+  \caption{All $11$ duality-certified discrete single-coordinate SDP instances
+  from \texttt{analysis/\allowbreak ndim\_barrier/\allowbreak results.json}.
+  Non-uniform profiles:
+  \texttt{heavy\_ends\_m15} $= [12, 2^{13}, 12]$ ($T = 50$);
+  \texttt{asym\_m15} $= [12, 2^{14}]$ ($T = 40$);
+  \texttt{n7\_bimodal\_L01\_10\_10} $= [2, 10, 4.235, 5^3, 10^3, 5^4, 10, 2]$ ($T = 93.235$);
+  \texttt{n7\_bimodal\_L02\_5\_5} $= [2, 5, 4.235, 5^2, 10^5, 5^4, 2]$ ($T = 93.235$);
+  \texttt{n7\_bimodal\_L02\_4235\_5} $= [2, 4.235, 5^3, 10^5, 5^4, 2]$ ($T = 93.235$).
+  (In the last three rows, relaxed mass $2$ sits at outer slots $0$ and $14$
+  to mirror $A = 2 + u_-$, $B = 2 + u_+$, whereas Table~\ref{tab:n7-multi}
+  uses the exact distinct-point vector $[2, 4.235, 5^7, 10^6]$ with
+  $T = 101.235$. Column $|$H$-$P$|$ denotes $|\mathrm{Hull} - \mathrm{Primal}|$.)}
+  \label{tab:picone-disc}
+  \begin{tabular}{@{}lrrrrrrrrrr@{}}
+    \toprule
+    Case & $m$ & $T$ & $L$ & Primal & Dual & Gap & Hull & $|$H$-$P$|$ & $\lambda_{\max}$ & $E_{\mathrm{cont}}$ \\
+    \midrule
+    \texttt{uniform\_m11} & 11 & 22 & 0.5000 & 1.7489723721 & 1.7489723721 & 8.84e-12 & 1.7489723721 & 2.00e-12 & 1.0000000000 & 1.752039 \\
+    \texttt{uniform\_m13} & 13 & 26 & 0.5000 & 1.8495527405 & 1.8495527405 & 3.61e-12 & 1.8495527405 & 6.99e-13 & 1.0000000000 & 1.852374 \\
+    \texttt{uniform\_m15} & 15 & 30 & 0.5000 & 1.9332787385 & 1.9332787385 & 4.12e-12 & 1.9332787385 & 6.98e-13 & 1.0000000000 & 1.935901 \\
+    \texttt{uniform\_m17} & 17 & 34 & 0.5000 & 2.0049894553 & 2.0049894553 & 4.70e-12 & 2.0049894553 & 6.99e-13 & 1.0000000000 & 2.007452 \\
+    \texttt{uniform\_m19} & 19 & 38 & 0.5000 & 2.0677012062 & 2.0677012062 & 5.28e-12 & 2.0677012062 & 6.93e-13 & 1.0000000000 & 2.070033 \\
+    \texttt{uniform\_m21} & 21 & 42 & 0.5000 & 2.1234210373 & 2.1234210373 & 5.86e-12 & 2.1234210373 & 6.84e-13 & 1.0000000000 & 2.125646 \\
+    \texttt{heavy\_ends\_m15} & 15 & 50 & 0.0833 & 1.0400000000 & 1.0400000000 & 8.38e-12 & 1.0400000000 & 8.38e-12 & 1.0000000000 & 1.040412 \\
+    \texttt{asym\_m15} & 15 & 40 & 0.0833 & 0.8333333333 & 0.8333333333 & 6.36e-12 & 0.8333333333 & 2.95e-12 & 0.8333333333 & 0.833333 \\
+    \texttt{n7\_bimodal\_L01\_10\_10} & 15 & 93.235 & 0.1000 & 1.7054879504 & 1.7054879504 & 3.95e-12 & 1.7054879504 & 2.10e-12 & 1.0000000000 & 1.711283 \\
+    \texttt{n7\_bimodal\_L02\_5\_5} & 15 & 93.235 & 0.2000 & 2.1598279587 & 2.1598279587 & 8.92e-12 & 2.1598279587 & 3.99e-12 & 1.0000000000 & 2.171111 \\
+    \texttt{n7\_bimodal\_L02\_4235\_5} & 15 & 93.235 & 0.2000 & 2.1571965991 & 2.1571965991 & 3.60e-12 & 2.1571965991 & 1.40e-12 & 1.0000000000 & 2.171663 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[ht]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{3.8pt}
+  \caption{Continuous Picone measure check across four parameter regimes.
+  Here $\tr(\nu_{250})$ is the $250$-bin Riemann-discretized operator trace
+  $\int q_T\,\mathrm{d}\nu_{\lambda^*}$, and $\lambda_{\max, 60}$ is the
+  largest eigenvalue of the $60$-bin discretized operator checked by Jacobi
+  eigendecomposition. Note that despite the script label,
+  \texttt{interior\_arc} has $\tau = 2\lambda^* = 3.6664 < 6 = A$ and
+  $T - \tau = 96.3336 > 94 = C$ (both endpoints clamped active);
+  \texttt{active\_left\_end} and \texttt{active\_both\_ends} both have strictly
+  interior tangent knots ($A < \tau$ and $T - \tau < C$); and
+  \texttt{degenerate\_triangle} lies in Case~2 ($C = 28 < 40.32 = \tau$,
+  $q_T(C) = 20.16 = \lambda^*$).}
+  \label{tab:picone-cont}
+  \begin{tabular}{@{}lrrrrrrrrr@{}}
+    \toprule
+    Regime & $T$ & $A$ & $B$ & $L$ & $\lambda^*$ & $E_{\mathrm{joint}}$ & $\tr(\nu_{250})$ & $|$Diff$|$ & $\lambda_{\max, 60}$ \\
+    \midrule
+    \texttt{interior\_arc} & 100 & 6 & 6 & 0.25 & 1.8332 & 2.34148025 & 2.34146613 & 1.41e-5 & 1.0000000000 \\
+    \texttt{active\_left\_end} & 100 & 12 & 4 & 0.08 & 9.4486 & 1.59822260 & 1.59823955 & 1.70e-5 & 1.0000000000 \\
+    \texttt{active\_both\_ends} & 100 & 12 & 12 & 0.05 & 18.0199 & 1.21165019 & 1.21167048 & 2.03e-5 & 1.0000000000 \\
+    \texttt{degenerate\_triangle} & 100 & 12 & 72 & 0.02 & 20.1600 & 0.40320000 & 0.40320000 & 7.54e-14 & 0.4032000000 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Explicit $n$-Dimensional Single-Coordinate Bounds}
+
+Consider $m = 2n + s$ ($s \ge 1$) unit-equilateral points in $\ell_1^n$ after
+terminal clipping.
+
+\begin{theorem}[Generalized Accounting and Asymptotic Single-Coordinate Barrier]\label{thm:ndim}
+Let $n \ge 2$ and $s \ge 1$. For any clipped unit-equilateral family of
+$m = 2n + s$ points in $\ell_1^n$:
+\begin{enumerate}
+  \item[(a)] The owner-accounting inequality generalizes to $T \le 2nz + 2s$
+  with $z = \frac{1}{2n}\sum_e u_e \in [2, M]$, while~\eqref{eq:total-energy}
+  forces average coordinate trace
+  $\frac{1}{n}\sum_{j=1}^n E_j = (m - 1)/n = 2 + (s - 1)/n$. Moreover, when
+  $s \ge 2$, at least $s \ge 2$ points remain untouched ($\mu_i = 2$), so
+  Proposition~\ref{prop:two-span}(2) imposes the additional constraint
+  $\mathbb{E}_j[L_j] \ge 1/n$.
+  \item[(b)] Consequently, writing $L(u_-, u_+) = \min(u_-^{-1}, u_+^{-1}, 2M^{-1})$
+  and $T = 2nz + 2s$, any $(M, z)$ slice is excluded whenever
+  \begin{equation}\label{eq:ndim-dual}
+    \begin{aligned}
+      \inf_{\beta \in \R,\; \gamma \ge 0} \max_{(u_-, u_+) \in [2, M]^2}
+      \Bigl(
+        &E_{\mathrm{joint}}(T, u_- + 2, u_+ + 2, L(u_-, u_+)) \\
+        &- \beta\bigl(\tfrac{u_- + u_+}{2} - z\bigr)
+        + \gamma\bigl(L(u_-, u_+) - \tfrac{1}{n}\bigr)
+      \Bigr) < 2 + \frac{s - 1}{n},
+    \end{aligned}
+  \end{equation}
+  where $\gamma = 0$ when $s = 1$.
+  \item[(c)] For $m = 2n + 1$ ($s = 1$), the symmetric uniform-mass ceiling
+  \[
+    E_{\mathrm{sym}}(n)
+    = \sup_{2 \le z \le 2(n-1)} E_{\mathrm{joint}}(2nz + 2, z + 2, z + 2, 1/z)
+  \]
+  satisfies
+  \[
+    E_{\mathrm{sym}}(n) = \frac{1}{2}\log n + \log 2 + \frac{1}{2} + o(1)
+    \qquad (n \to \infty).
+  \]
+  In particular, by Theorem~\ref{thm:picone}, Proposition~\ref{prop:obstacle}(b)
+  ($T = 2nz + 2s \ge 2nz + 2$), and the admissibility of $z = \sqrt{n}$
+  ($L = 1/\sqrt{n} \ge 1/n$ for all $s \ge 2$), the continuous relaxation
+  underlying~\eqref{eq:ndim-dual} grows at least as
+  $\frac{1}{2}\log n + \log 2 + \frac{1}{2} + o(1)$ per coordinate for every
+  fixed $s \ge 1$ (and so cannot improve upon
+  $e(\ell_1^n) \le (\frac{1}{2} + o(1))\,n\log n$). Note that while this
+  establishes a lower bound on the continuous symmetric slice (and hence on
+  the full asymmetric dual~\eqref{eq:ndim-dual}), discrete attainment of the
+  same asymptotics requires placing the extra mass-$2$ points adjacent to the
+  ends (step $2 \ll t_L \sim \sqrt{n}$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For (a), every point with $\mu_i > 2$ owns at least one of the $2n$ coordinate
+ends, so $T - 2(2n + s) = \sum_{i=1}^m (\mu_i - 2) \le \sum_e (u_e - 2) = 2nz - 4n$,
+giving $T \le 2nz + 2s$. Since at most $2n$ points are moved, at least
+$m - 2n = s$ points remain untouched; when $s \ge 2$,
+Proposition~\ref{prop:two-span}(2) gives $\sum_{j=1}^n L_j \ge 1$, i.e.,
+$\mathbb{E}_j[L_j] \ge 1/n$. Part~(b) follows immediately by Lagrangian
+duality from Proposition~\ref{prop:obstacle}(c).
+
+For (c), set $T = 2nz + 2$ and $\lambda = c z$ with $c > 0$. Taking
+$z = \sqrt{n}$ and any fixed $c > 1/2$ gives $t_L = 2\lambda = 2cz > z + 2$
+for large $n$, $t_R = T - 2cz$, $t_- = \lambda(1 + O(z/T))$,
+$t_L - t_- = cz(1 + o(1))$, and $d = 1 - O(n^{-1/2})$. Evaluating
+Proposition~\ref{prop:obstacle} Case~4 gives ramp energy
+$2(q_T(2cz) - cz)/(2cz) = 1 + o(1)$ and interior energy
+\[
+  P_{T,d}(t_R) - P_{T,d}(t_L)
+  = \frac{d}{2}\log\frac{T - t_L - t_-}{t_L - t_-} - \frac{T - 2t_L}{T}
+  = \frac{1}{2}\log\frac{2n}{c} - 1 + o(1),
+\]
+so $E_{\mathrm{obs}}(T, z+2, z+2, cz) + c = \frac{1}{2}\log(2n/c) + c + o(1)$.
+Letting $c \downarrow \frac{1}{2}$ yields the lower bound
+$E_{\mathrm{sym}}(n) \ge \frac{1}{2}\log(4n) + \frac{1}{2} + o(1) = \frac{1}{2}\log n + \log 2 + \frac{1}{2} + o(1)$.
+For the matching upper bound, fix any $z \in [2, 2(n-1)]$, set $T = 2nz + 2$,
+and evaluate~\eqref{eq:ejoint} at $\lambda = z/2 < T/4$. Then
+$\tau = z < z + 2 = A$, so $t_L = z + 2$, $t_R = T - z - 2$, and
+$\lambda L = \frac{1}{2}$. The two linear ramps contribute
+$2(q_T(z+2) - z/2)/(z+2) = 1 + \frac{2}{z+2} - \frac{2(z+2)}{T}$, while
+symmetry ($t_+ - t_R = t_L - t_-$ and $t_+ - t_L = t_R - t_-$) gives
+$P_{T,d}(t_R) - P_{T,d}(t_L) = \frac{d}{2}\log\frac{t_R - t_-}{t_L - t_-} - \bigl(1 - \frac{2(z+2)}{T}\bigr)$.
+The $\pm\frac{2(z+2)}{T}$ and $\pm 1$ terms cancel identically, leaving
+\[
+  E_{\mathrm{joint}}(T, z + 2, z + 2, 1/z)
+  \le \frac{1}{2} + \frac{2}{z+2} + \frac{d}{2}\log\frac{t_R - t_-}{t_L - t_-}.
+\]
+Set $\eta = 4\lambda/T = 2z/(2nz+2) < 1/n$. Using $\sqrt{1 - \eta} \ge 1 - \eta$
+yields $1 - \sqrt{1 - \eta} = \eta/(1 + \sqrt{1 - \eta}) \le \eta/(2 - \eta)$,
+and hence
+\[
+  t_- = \frac{T}{2}\bigl(1 - \sqrt{1 - \eta}\bigr)
+  \le \frac{z}{2 - \eta}
+  = \frac{z}{2} + \frac{z\eta}{2(2 - \eta)}
+  \le \frac{z}{2} + \frac{z}{2(2n - 1)}.
+\]
+Thus
+$t_L - t_- \ge \frac{z}{2}\bigl(1 + \frac{4}{z} - \frac{1}{2n-1}\bigr) \ge \frac{z}{2}\bigl(1 + \frac{4}{z}\bigr)\bigl(1 - \frac{1}{2n-1}\bigr)$,
+while $t_R - t_- < T = 2nz(1 + \frac{1}{nz}) \le 2nz(1 + \frac{1}{2n})$ and
+$0 < d \le 1$ (with $t_R - t_- > t_L - t_-$). Therefore
+\[
+  E_{\mathrm{joint}}(T, z+2, z+2, 1/z)
+  \le \frac{1}{2}\log(4n) + \frac{1}{2}
+    + \left(\frac{2}{z+2} - \frac{1}{2}\log\!\left(1 + \frac{4}{z}\right)\right)
+    + \frac{1}{2}\log\frac{1 + \frac{1}{2n}}{1 - \frac{1}{2n-1}}.
+\]
+Writing $\sigma = 2/z > 0$, the function
+$f(\sigma) = \frac{\sigma}{1+\sigma} - \frac{1}{2}\log(1 + 2\sigma)$
+satisfies $f(0) = 0$ and
+$f'(\sigma) = (1+\sigma)^{-2} - (1+2\sigma)^{-1} = -\sigma^2/((1+\sigma)^2(1+2\sigma)) < 0$,
+so $f(2/z) < 0$ for all $z > 0$. Consequently,
+\[
+  E_{\mathrm{joint}}(T, z+2, z+2, 1/z)
+  \le \frac{1}{2}\log n + \log 2 + \frac{1}{2} + O\!\left(\frac{1}{n}\right)
+\]
+uniformly over all $z \in [2, 2(n-1)]$.
+\end{proof}
+
+Table~\ref{tab:ndim-bounds} lists the uncertified floating-point grid-scan
+bounds from \texttt{analysis/\allowbreak ndim\_barrier/\allowbreak results.json}
+for $n = 5$--$100$ (evaluated on a $32 \times 32$ $(M, z)$ grid with
+$22 \times 22$ $(u_-, u_+)$ dual maximization for $n \le 20$, and
+$22 \times 22$ / $16 \times 16$ for $n > 20$).
+Starting at $n = 9$ ($20$ vs.\ $21$), $E_{\mathrm{joint}}$ strictly beats
+Gallinger's decoupled bound across the entire range, saving $20$ points at
+$n = 100$ ($363$ vs.\ $383$). On a fine $100 \times 100$ $(M, z)$ grid with
+$50 \times 50$ $(u_-, u_+)$ dual evaluation for $n = 7, m = 16$ ($s = 2$,
+target $15/7 = 2.14285714$), the uncertified grid scan finds
+\[
+  \max E_{\mathrm{dual}} = 2.05101698
+  \qquad (M = 7.0004,\; z = 4.6920),
+\]
+leaving a margin of $0.09184017$ (computed from unrounded values) below $15/7$.
+
+\begin{table}[ht]
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{3.0pt}
+  \caption{Uncertified floating-point grid-scan upper bounds on $e(\ell_1^n)$
+  for $n = 5$--$100$ comparing decoupled Gallinger ($U_{\mathrm{Gal}}$) and
+  unified $E_{\mathrm{joint}}$ ($U_{E_j}$). Here $E_{\mathrm{dual}}(2n+1)$ is
+  the grid-evaluated dual~\eqref{eq:ndim-dual} at $s = 1$;
+  $E_{\mathrm{dual}}(\mathrm{ruleout})$ is the dual at the smallest $s$ with
+  $m = 2n + s$ ruled out (so $U_{E_j} = 2n + s - 1$); and
+  $E_{\mathrm{sym}} - \mathrm{asy.} = E_{\mathrm{sym}} - (\frac{1}{2}\log n + \log 2 + \frac{1}{2})$.
+  At $n = 75$, $M = 36.6750$ rounds to $36.68$.}
+  \label{tab:ndim-bounds}
+  \begin{tabular}{@{}rrrrrrrrr@{}}
+    \toprule
+    $n$ & $U_{\mathrm{Gal}}$ & $U_{E_j}$ & $E_{\mathrm{sym}}$ & $(M, z)$ & $E_{\mathrm{dual}}(2n{+}1)$ & $E_{\mathrm{dual}}$(ruleout) & $\frac{U_{E_j}}{n\log n}$ & $E_{\mathrm{sym}}{-}\mathrm{asy.}$ \\
+    \midrule
+    5 & 10 & 10 & 1.80253 & (3.65, 2.91) & 1.81812 & 1.81812 & 1.2427 & $-0.1953$ \\
+    6 & 12 & 12 & 1.91655 & (5.50, 3.27) & 1.93621 & 1.93621 & 1.1162 & $-0.1725$ \\
+    7 & 15 & 15 & 2.01154 & (4.38, 3.63) & 2.03336 & 2.05068 & 1.1012 & $-0.1546$ \\
+    8 & 18 & 18 & 2.09271 & (4.70, 3.99) & 2.11679 & 2.14460 & 1.0820 & $-0.1402$ \\
+    9 & 21 & \textbf{20} & 2.16344 & (7.08, 4.35) & 2.18879 & 2.21160 & 1.0114 & $-0.1283$ \\
+    10 & 24 & \textbf{23} & 2.22602 & (4.80, 4.70) & 2.25185 & 2.28190 & 0.9989 & $-0.1184$ \\
+    11 & 27 & \textbf{26} & 2.28208 & (5.38, 5.04) & 2.30884 & 2.34368 & 0.9857 & $-0.1100$ \\
+    12 & 30 & \textbf{29} & 2.33282 & (5.50, 5.37) & 2.36025 & 2.39874 & 0.9725 & $-0.1028$ \\
+    14 & 36 & \textbf{35} & 2.42169 & (6.80, 6.02) & 2.44988 & 2.49366 & 0.9473 & $-0.0910$ \\
+    16 & 43 & \textbf{42} & 2.49768 & (8.30, 6.65) & 2.52622 & 2.57965 & 0.9468 & $-0.0818$ \\
+    20 & 56 & \textbf{55} & 2.62279 & (8.30, 7.83) & 2.65170 & 2.71221 & 0.9180 & $-0.0682$ \\
+    25 & 73 & \textbf{71} & 2.74579 & (9.48, 9.19) & 2.77524 & 2.83863 & 0.8823 & $-0.0568$ \\
+    30 & 91 & \textbf{89} & 2.84493 & (13.90, 10.48) & 2.87438 & 2.94580 & 0.8722 & $-0.0488$ \\
+    40 & 127 & \textbf{125} & 2.99922 & (13.40, 12.83) & 3.02844 & 3.10895 & 0.8471 & $-0.0384$ \\
+    50 & 166 & \textbf{162} & 3.11738 & (22.40, 15.00) & 3.14665 & 3.23264 & 0.8282 & $-0.0318$ \\
+    75 & 269 & \textbf{260} & 3.32939 & (36.68, 19.77) & 3.35803 & 3.46272 & 0.8029 & $-0.0225$ \\
+    100 & 383 & \textbf{363} & 3.47816 & (28.95, 23.90) & 3.50713 & 3.62430 & 0.7882 & $-0.0176$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{The $k$-Coordinate Disjoint-Block Coupling Barrier}
+
+Suppose a single-$k$-subset marginal operator relaxation enforces
+$\sum_{j \in S} \mathcal{L}_j \preceq I_m - uu^\top$ only on a single fixed
+subset $S$ of $k$ coordinates (not simultaneously across overlapping
+$\binom{n}{k}$ subsets, and without metric, sign, or global orthogonality
+constraints, retaining only equal reciprocal masses $\mu_i = 2$, two-point
+endpoint ties, and span cap $L_j \le \tfrac{1}{2}$).
+
+\begin{theorem}[$k$-Coordinate Disjoint-Block Coupling Barrier]\label{thm:kblock}
+Let $m = 2n + 1$, $1 \le k \le \lfloor m/4 \rfloor$, and
+$h = \lfloor m / (2k) \rfloor \ge 2$. Partition $2kh$ points into $k$ disjoint
+blocks $B_1, \ldots, B_k$ of size $2h$, placing the $m - 2kh \ge 1$ remaining
+points at $0$. In block $B_j$, assign symmetric coordinates
+$-c_1, \ldots, -c_h, +c_h, \ldots, +c_1$ with
+$c_1 = c_2 \ge c_3 \ge \cdots \ge c_h \ge 0$, and $0$ outside $B_j$. Set
+$\tilde{g}_r = 2(c_r - c_{r+1})$ for $2 \le r < h$ and $\tilde{g}_h = 2 c_h$,
+and let $w_r = \mathbf{1}_{\{1,\ldots,r\}} \in \R^h$. Then:
+\begin{enumerate}
+  \item[(a)] For every vector $z \in \R^m$ with $\sum_i z_i = 0$ (i.e.,
+  $z \perp u$), the quadratic form $z^\top\bigl(\sum_{j=1}^k \mathcal{L}_j\bigr)z$
+  has zero inter-block cross-terms (this does not assert $\mathcal{L}_j\mathcal{L}_l = 0$),
+  and $\sum_{j=1}^k \mathcal{L}_j \preceq I_m - uu^\top$ together with
+  $L_j \le \tfrac{1}{2}$ holds whenever $(\tilde{g}_2, \ldots, \tilde{g}_h) \ge 0$
+  satisfies the single $h \times h$ SDP
+  \[
+    \sum_{r=2}^h \tilde{g}_r\, w_r w_r^\top \preceq I_h,
+    \qquad \sum_{r=2}^h \tilde{g}_r \le \frac{1}{2},
+  \]
+  achieving per-coordinate trace
+  $\tr(\mathcal{L}_j) = \sum_{r=2}^h \tilde{g}_r \cdot 2r(1 - r/m)$.
+  \item[(b)] For $h = 2$ ($k > \lfloor m/6 \rfloor$), the maximum trace is at
+  most $2 - 4/m < 2$. For $h = 3$ ($\lfloor m/8 \rfloor + 1 \le k \le \lfloor m/6 \rfloor$,
+  so $k \sim n/3$ at the upper edge), the asymptotic optimum as $m \to \infty$
+  is exact and strictly exceeds $2$:
+  \begin{gather*}
+    \tilde{g}_3^* = 1 - \sqrt{\frac{2}{3}} \approx 0.183503,
+    \qquad \tilde{g}_2^* = \frac{3}{2} - \sqrt{\frac{3}{2}} \approx 0.275255, \\
+    \tr(\mathcal{L}_j) \longrightarrow 12 - 4\sqrt{6} \approx 2.202041 > 2,
+  \end{gather*}
+  with span sum $\tilde{g}_2^* + \tilde{g}_3^* \approx 0.458759 < \tfrac{1}{2}$.
+  Moreover, for all $n \ge 14$ ($m \ge 29$) and all
+  $1 \le k \le \lfloor (2n + 1)/6 \rfloor$ (so $h \ge 3$), setting
+  $(\tilde{g}_2, \tilde{g}_3) = (\tilde{g}_2^*, \tilde{g}_3^*)$ and
+  $\tilde{g}_r = 0$ for $4 \le r \le h$ yields a feasible block construction
+  with trace $(12 - 4\sqrt{6})(1 - 5/(2m)) > 2$.
+\end{enumerate}
+Thus any single-$k$-subset marginal operator relaxation coupling at most
+$k \le \lfloor (2n + 1)/6 \rfloor$ coordinates (for $n \ge 14$, asymptotically
+$k \le (1/3 - \varepsilon)n$) still faces a strict $> 2$ barrier.
+\end{theorem}
+
+\begin{proof}
+For (a), because $m = 2n + 1$ is odd, $m - 2kh \ge 1$ so at least one point
+sits at $0$. Each block $B_j$ splits into two disjoint half-blocks
+$H_j^-, H_j^+$ of size $h$, with gaps $c_r - c_{r+1}$ ($2 \le r < h$) and
+$c_h$ (between $\pm c_h$ and $0$). The total span is
+$L_j = 2c_2 = \sum_{r=2}^h \tilde{g}_r \le \tfrac{1}{2}$. Since $\mu_i = 2$,
+writing $z_i = \sqrt{2}\, f_i$ gives
+\[
+  \sum_{j=1}^k \sum_{r=2}^h \tilde{g}_r \Bigl[
+    \Bigl(\sum_{i \in H_{j,r}^-} z_i\Bigr)^2
+    + \Bigl(\sum_{i \in H_{j,r}^+} z_i\Bigr)^2
+  \Bigr]
+  \le \sum_{j=1}^k \sum_{i \in B_j} z_i^2
+  \le \sum_{i=1}^m z_i^2,
+\]
+where inter-block terms in this quadratic form vanish identically and each
+half-block satisfies the identical $h \times h$ inequality
+$\sum_{r=2}^h \tilde{g}_r\, w_r w_r^\top \preceq I_h$. Each symmetric cut pair
+of size $r$ has total gap $\tilde{g}_r$ and cut factor
+$q_{2m}(2r) = 2r(1 - r/m)$, yielding the stated trace.
+
+For (b), when $h = 2$, only $\tilde{g}_2 \le \tfrac{1}{2}$ exists, so
+$\tr(\mathcal{L}_j) = 4\tilde{g}_2(1 - 2/m) \le 2 - 4/m < 2$. When $h = 3$,
+$w_2 = (1, 1, 0)^\top$ and $w_3 = (1, 1, 1)^\top$ span a two-dimensional
+subspace with orthonormal basis $e_1' = \frac{1}{\sqrt{2}}(1, 1, 0)^\top$,
+$e_2' = (0, 0, 1)^\top$, reducing the matrix constraint to
+\[
+  \begin{pmatrix}
+    2(\tilde{g}_2 + \tilde{g}_3) & \sqrt{2}\,\tilde{g}_3 \\
+    \sqrt{2}\,\tilde{g}_3 & \tilde{g}_3
+  \end{pmatrix} \preceq I_2.
+\]
+Positivity of the determinant of $I_2$ minus this matrix gives
+$(1 - 2\tilde{g}_2 - 2\tilde{g}_3)(1 - \tilde{g}_3) - 2\tilde{g}_3^2 = 1 - 2\tilde{g}_2 - 3\tilde{g}_3 + 2\tilde{g}_2\tilde{g}_3 \ge 0$,
+so $\tilde{g}_2 \le (1 - 3\tilde{g}_3)/(2(1 - \tilde{g}_3))$ for
+$0 \le \tilde{g}_3 \le \tfrac{1}{3}$. As $m \to \infty$, the trace limit
+$4\tilde{g}_2 + 6\tilde{g}_3$ satisfies
+\[
+  4\tilde{g}_2 + 6\tilde{g}_3
+  \le \frac{2 - 6\tilde{g}_3}{1 - \tilde{g}_3} + 6\tilde{g}_3
+  = 12 - \left(\frac{4}{1 - \tilde{g}_3} + 6(1 - \tilde{g}_3)\right)
+  \le 12 - 4\sqrt{6} \approx 2.202041
+\]
+by AM--GM, with equality at $1 - \tilde{g}_3^* = \sqrt{2/3}$ (i.e.,
+$\tilde{g}_3^* = 1 - \sqrt{2/3}$, $\tilde{g}_2^* = \frac{3}{2} - \sqrt{3/2}$),
+where $2(\tilde{g}_2^* + \tilde{g}_3^*) = 5 - \frac{5}{3}\sqrt{6} \approx 0.917517 < 1$
+(so both the PSD condition and span cap $\tilde{g}_2^* + \tilde{g}_3^* \approx 0.458759 < \tfrac{1}{2}$
+are strictly satisfied). Finally, for any $h \ge 3$, setting
+$(\tilde{g}_2, \tilde{g}_3) = (\tilde{g}_2^*, \tilde{g}_3^*)$ and
+$\tilde{g}_r = 0$ for $4 \le r \le h$ embeds the same feasible $3 \times 3$
+block into the $h \times h$ SDP; since $4\tilde{g}_2^* = 6\tilde{g}_3^* = 6 - 2\sqrt{6}$,
+its trace equals
+$4\tilde{g}_2^*(1 - 2/m) + 6\tilde{g}_3^*(1 - 3/m) = (12 - 4\sqrt{6})(1 - 5/(2m))$,
+which exceeds $2$ precisely when $m > 15 + 5\sqrt{6} \approx 27.2474$, i.e.,
+for all odd $m \ge 29$ ($n \ge 14$).
+\end{proof}
+
+Every block construction for $n \le 30$ was explicitly assembled as a full
+$(m - 1) \times (m - 1)$ matrix $S_k = \sum_{j=1}^k \mathcal{L}_j$ and
+checked by Jacobi eigendecomposition, verifying $\lambda_{\max}(S_k) = 1.0000000000$
+(except the five $h = 2$ cases, which yield $0.9999999999$, within $10^{-10}$
+of $1$) and max span $\le 0.5$. Table~\ref{tab:kblock-phase} displays the
+resulting phase boundary, reaching $k_{\max}/n = 166/500 = 0.3320$ at
+$n = 500$.
+
+\begin{table}[ht]
+  \centering
+  \small
+  \caption{Disjoint-block $k$-coordinate coupling phase summary ($\mu_i = 2$,
+  $m = 2n + 1$). Here $k_{\max}$ is the largest $k$ for which the block SDP
+  achieves per-coordinate trace $\tr(k_{\max}) > 2$ (with $0$ when even
+  $k = 1$ falls below $2$). Full $(m - 1) \times (m - 1)$ matrix verification
+  for $n \le 30$ confirms $\lambda_{\max}(S_k) = 1.0000000000$ (or
+  $0.9999999999$ on the five $h = 2$ cases, within $10^{-10}$ of $1$).}
+  \label{tab:kblock-phase}
+  \begin{tabular}{@{}rrrrrrr@{}}
+    \toprule
+    $n$ & $m = 2n + 1$ & $k_{\max}$ & $h$ & $k_{\max}/n$ & $\tr(k_{\max})$ & $\tr(k_{\max} + 1)$ \\
+    \midrule
+    7 & 15 & 0 & N/A & 0.0000 & N/A & N/A \\
+    10 & 21 & 2 & 5 & 0.2000 & 2.066211 & 1.943046 \\
+    15 & 31 & 5 & 3 & 0.3333 & 2.025843 & 1.870968 \\
+    20 & 41 & 6 & 3 & 0.3000 & 2.068546 & 1.902439 \\
+    30 & 61 & 10 & 3 & 0.3333 & 2.112137 & 1.934426 \\
+    50 & 101 & 16 & 3 & 0.3200 & 2.147658 & 1.960396 \\
+    100 & 201 & 33 & 3 & 0.3300 & 2.174683 & 1.980100 \\
+    200 & 401 & 66 & 3 & 0.3300 & 2.188320 & 1.990025 \\
+    500 & 1001 & 166 & 3 & 0.3320 & 2.196543 & 1.996004 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Figure~\ref{fig:ndim-landscape} visualizes both the explicit single-coordinate
+bounds for $n = 5$--$100$ (with integer zoom on $n = 5$--$14$) and the
+disjoint-block $k/n \to 1/3$ phase cliff.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\textwidth]{figures/ndim-barrier-landscape.png}
+  \caption{General-dimension operator barriers generated by
+  \texttt{analysis/\allowbreak ndim\_barrier/\allowbreak render\_figures.py}.
+  (A)~Uncertified grid-scan upper bounds on $e(\ell_1^n)$ for $n = 5$--$100$
+  comparing decoupled Gallinger (red) and unified $E_{\mathrm{joint}}$ (teal)
+  against the asymptotic barrier $\frac{1}{2}n\log n$ and Kusner's $2n$, with
+  an inset for $n = 5$--$14$. (B)~Exact disjoint-block $k$-coordinate coupling
+  trace for equal-mass $\mu_i = 2$, exhibiting the phase cliff at $k/n \to 1/3$.}
+  \label{fig:ndim-landscape}
+\end{figure}
+
+\subsection{Multi-Coordinate Joint SDP Collapse at $n = 7$}
+
+We now probe past the $k = 1$ wall on the surviving $n = 7$ adversarial mass
+vector $\mu = [2, 4.235, 5^7, 10^6]$ ($T = 101.235$) from
+Table~\ref{tab:adv}, with three $(10, 10)$ coordinates ($L = 0.1$), three
+$(5, 5)$ coordinates ($L = 0.2$), and one $(4.235, 5)$ coordinate ($L = 0.2$).
+Exact $k = 1$ discrete concave-hull SDP values ($F^*$, distinct from the
+Table~\ref{tab:adv} evaluation of the continuous profile $F_{\mathrm{cont}}$ on
+discrete knots, which gives $2.011876$) are $1.764009$ for $(10, 10)$
+($E_{\mathrm{cont}} = 1.770041$), $2.197293$ for $(5, 5)$
+($E_{\mathrm{cont}} = 2.204990$), and $2.193213$ for $(4.235, 5)$
+($E_{\mathrm{cont}} = 2.202089$), giving a $7$-coordinate average of $2.011017$
+($E_{\mathrm{cont}} = 2.018169$).
+
+For a fixed tuple of $k$ coordinate orderings $(\pi_1, \ldots, \pi_k)$ on a
+common mass vector $\mu$ (with projected interior cut vectors
+$v_{j,r} \in u^\perp$, cut factors $q_{j,r} = \|v_{j,r}\|_2^2$, and span caps
+$L_j > 0$ for $1 \le j \le k$, $2 \le r \le m - 2$), we solve the
+multi-coordinate joint SDP:
+\begin{align*}
+  \text{(Primal)} &\quad \max_{g \ge 0} \frac{1}{k} \sum_{j=1}^k \sum_{r=2}^{m-2} q_{j,r}\, g_{j,r}
+  \quad\text{s.t.}\quad
+  \sum_{j=1}^k \sum_{r=2}^{m-2} g_{j,r} v_{j,r} v_{j,r}^\top \preceq I_{m-1},\;\;
+  \sum_{r=2}^{m-2} g_{j,r} \le L_j \;\;(1 \le j \le k), \\
+  \text{(Dual)} &\quad \min_{X \succeq 0,\; \lambda_1, \ldots, \lambda_k \ge 0}
+  \frac{1}{k}\!\left(\tr(X) + \sum_{j=1}^k \lambda_j L_j\right)
+  \quad\text{s.t.}\quad
+  v_{j,r}^\top X v_{j,r} + \lambda_j \ge q_{j,r} \;\;(\forall j, r).
+\end{align*}
+Table~\ref{tab:n7-multi} evaluates this joint SDP using multi-start swap-ascent
+over coordinate orderings. These values are \emph{heuristic lower bounds on
+$\max_\pi$, not certified global maxima over $(11!)^k$ permutations}. Pairing
+the seven coordinates as two $(10, 10) + (5, 5)$, one $(10, 10) + (4.235, 5)$,
+and one unpaired $(5, 5)$ lowers the heuristic $7$-coordinate average from
+$2.011017$ to $1.996433$ (random average $1.871722$). Note, however, that this
+$k = 2$ margin ($0.003567$ below $2$) lies well within swap-ascent restart
+variance: a $+0.0063$ gain on \texttt{k2\_(10,10)+(5,5)} would push the
+$7$-coordinate average back above $2$, and \texttt{optimize\_multi\_coord}
+pins index $0$ at slot $0$ across all $k$ coordinates simultaneously,
+restricting the search space. Increasing to $k = 3, 4, 7$ lowers the heuristic
+average to $1.843074$, $1.763708$, and $1.370220$ (random $1.191588$) while
+the Frobenius cross-overlap per coordinate,
+$\frac{1}{k}\sum_{j \neq l} \tr(\mathcal{L}_j \mathcal{L}_l)$, rises to
+$0.45964$.
+
+\begin{table}[ht]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{3.8pt}
+  \caption{Multi-coordinate joint SDP probing on
+  $\mu = [2, 4.235, 5^7, 10^6]$ ($n = 7$, $m = 15$, $T = 101.235$). Here
+  $\mathrm{Frob.\ cross}/k = \frac{1}{k}\sum_{j \neq l} \tr(\mathcal{L}_j \mathcal{L}_l)$.
+  All entries are multi-start swap-ascent \emph{heuristic lower bounds} on
+  $\max_\pi$, not certified global maxima over $(11!)^k$.}
+  \label{tab:n7-multi}
+  \begin{tabular}{@{}lrrrrrrr@{}}
+    \toprule
+    Configuration & $k$ & Restarts & Best avg $\tr$ & Rand.\ avg $\tr$ & SDP gap & $\lambda_{\max}$ & Frob.\ cross$/k$ \\
+    \midrule
+    \texttt{k2\_(10,10)+(10,10)} & 2 & 14 & 1.750990 & 1.667856 & 3.57e-8 & 1.00000000 & 0.10424 \\
+    \texttt{k2\_(5,5)+(5,5)} & 2 & 14 & 2.173863 & 1.911503 & 4.48e-8 & 1.00000000 & 0.11741 \\
+    \texttt{k2\_(10,10)+(5,5)} & 2 & 14 & \textbf{1.963118} & 1.805017 & 2.53e-8 & 1.00000000 & 0.10904 \\
+    \texttt{k2\_(10,10)+(4.235,5)} & 2 & 14 & \textbf{1.962633} & 1.842346 & 4.17e-8 & 1.00000000 & 0.08536 \\
+    \texttt{k3\_two10\_one5} & 3 & 10 & \textbf{1.843074} & 1.654386 & 1.43e-7 & 1.00000000 & 0.16436 \\
+    \texttt{k4\_two10\_two5} & 4 & 8 & \textbf{1.763708} & 1.523574 & 1.94e-7 & 1.00000000 & 0.37689 \\
+    \texttt{k7\_all\_coords} & 7 & 20 & \textbf{1.370220} & \textbf{1.191588} & 8.81e-7 & 1.00000000 & \textbf{0.45964} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Table~\ref{tab:n7-tv-k2} checks $k = 2$ coupling on the two-value $(2, M)$
+profile ($5$ points of mass $2$ and $10$ points of mass $M$, $12$ restarts).
+Labels use \texttt{tv\_} for two-value, with \texttt{22\_22}, \texttt{22\_MM},
+and \texttt{MM\_MM} indicating the owner-type pair of the two coupled
+coordinates. Again, these are heuristic lower bounds: restart variance in the
+non-convex permutation search can reorder close values between $M = 4.73$ and
+$M = 4.80$.
+
+\begin{table}[ht]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4.5pt}
+  \caption{Two-coordinate coupling heuristic lower bounds on the $(2, M)$
+  two-value profile ($5$ points of mass $2$, $10$ of mass $M$, $12$ restarts;
+  not certified global maxima over $(11!)^2$).}
+  \label{tab:n7-tv-k2}
+  \begin{tabular}{@{}lrrrrrrr@{}}
+    \toprule
+    Case & $M$ & $k = 1$ avg & $k = 2$ best & $k = 2$ rand & Drop & Frob.\ cross & SDP gap \\
+    \midrule
+    \texttt{tv\_M473\_22\_22} & 4.73 & 2.284812 & 2.017518 & 1.778704 & 0.267294 & 0.562567 & 1.60e-7 \\
+    \texttt{tv\_M473\_22\_MM} & 4.73 & 2.086024 & 2.065421 & 1.798027 & 0.020603 & 0.218715 & 3.95e-8 \\
+    \texttt{tv\_M473\_MM\_MM} & 4.73 & 1.887237 & 1.866596 & 1.712444 & 0.020641 & 0.177752 & 1.08e-7 \\
+    \texttt{tv\_M480\_22\_22} & 4.80 & 2.288600 & 2.018392 & 1.738077 & 0.270209 & 0.560161 & 1.32e-7 \\
+    \texttt{tv\_M480\_22\_MM} & 4.80 & 2.087027 & 2.058224 & 1.835520 & 0.028803 & 0.258938 & 3.19e-8 \\
+    \texttt{tv\_M480\_MM\_MM} & 4.80 & 1.885454 & 1.868537 & 1.748246 & 0.016917 & 0.147094 & 3.36e-8 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Figure~\ref{fig:picone-n7} displays an exact discrete Picone strong-duality
+profile alongside the $k$-coordinate joint SDP collapse at $n = 7$.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\textwidth]{figures/picone-duality-and-n7-coupling.png}
+  \caption{Discrete Picone strong duality and multi-coordinate coupling at
+  $n = 7$ generated by
+  \texttt{analysis/\allowbreak ndim\_barrier/\allowbreak render\_figures.py}.
+  (A)~Optimal concave hull $F^*(t_k)$ and rescaled primal gap weights $g_k^*$
+  for \texttt{n7\_bimodal\_L02\_4235\_5} (gap $3.60 \times 10^{-12}$); note
+  $T = 93.235$ because this single-coordinate test puts relaxed mass $2$ at
+  outer slots $0$ and $14$ to mirror $A = 2 + u_-$, $B = 2 + u_+$.
+  (B)~Heuristic multi-start swap-ascent lower bounds on average operator
+  trace $(1/k)\sum_j \tr(\mathcal{L}_j)$ for $k = 1, 2, 3, 4, 7$ on the exact
+  distinct-point vector $\mu = [2, 4.235, 5^7, 10^6]$ ($T = 101.235$),
+  compared against random permutations and Frobenius cross-overlap per
+  coordinate (\texttt{ov} $= \frac{1}{k}\sum_{j \neq l} \tr(\mathcal{L}_j \mathcal{L}_l)$).}
+  \label{fig:picone-n7}
+\end{figure}
+
+\clearpage
+\section{Formal Verification Correspondence and Reproducibility}
+\label{sec:repro}
+
+Table~\ref{tab:correspondence} maps every statement, all $14$ analytic
+modules, the low-dimensional foundation, and both computational engines in the
+standalone \texttt{TaxicabEquilateral} repository ($39$ Lean modules total) to
+their verification status. The standalone extraction passes \texttt{lake build}
+($7{,}162$ jobs, zero warnings), the axiom audit ($69{,}663$ project
+declarations, $27$ outside the project namespace), all $4$ negative audit
+probes, both negative LRAT certificate probes, $15$ environment linters, and
+\texttt{lint-style} (zero issues); exact digests and counts are recorded in
+\texttt{paper/verification.json}.
+
+\begin{table}[!htbp]
+  \centering
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \caption{Verification correspondence for all statements, Lean modules, and
+  computational engines in this paper.}
+  \label{tab:correspondence}
+  \begin{tabular}{@{}
+    >{\raggedright\arraybackslash}p{0.28\textwidth}
+    >{\raggedright\arraybackslash}p{0.46\textwidth}
+    >{\raggedright\arraybackslash}p{0.21\textwidth}@{}}
+    \toprule
+    Statement / artifact & Location & Status \\
+    \midrule
+    Clipped star metric, bounds \eqref{eq:star}--\eqref{eq:radius-bounds}
+      & \lean{TaxicabEquilateral/Analytic/Clipping.lean} & Lean~4.36 verified \\
+    Energy identities \eqref{eq:total-energy}--\eqref{eq:weighted-quad}
+      & \lean{TaxicabEquilateral/Analytic/Energy.lean}, \lean{Cuts.lean} & Lean~4.36 verified \\
+    Discrete Dirichlet bound \eqref{eq:discrete-test} and Cauchy--Schwarz
+      & \lean{TaxicabEquilateral/Analytic/}\allowbreak\lean{CoordinateTest.lean}, \lean{Dirichlet.lean} & Lean~4.36 verified \\
+    Piecewise secant, endpoint, and span tests
+      & \lean{TaxicabEquilateral/Analytic/}\allowbreak\lean{TestFunctions.lean}, \lean{EndpointTest.lean}, \lean{SpanTest.lean} & Lean~4.36 verified \\
+    Per-coordinate energy bounds
+      & \lean{TaxicabEquilateral/Analytic/}\allowbreak\lean{CoordinateBounds.lean} & Lean~4.36 verified \\
+    Mass accounting and residual spans \eqref{eq:mass-accounting}--\eqref{eq:span-bounds}
+      & \lean{TaxicabEquilateral/Analytic/Accounting.lean}, \lean{ResidualAccounting.lean} & Lean~4.36 verified \\
+    Averaging and scalar exclusion ($n \le 6$) \eqref{eq:gallinger-end}--\eqref{eq:gallinger-span}
+      & \lean{TaxicabEquilateral/Analytic/Averaging.lean}, \lean{Scalar.lean}, \lean{ScalarReduction.lean} & Lean~4.36 verified \\
+    $e(\ell_1^5) = 10$, $e(\ell_1^6) = 12$, finiteness ($1 \le n \le 6$)
+      & \lean{TaxicabEquilateral/HigherDimensional.lean} & Lean~4.36 verified \\
+    Low-dimensional base ($n \le 4$, LRAT)
+      & \lean{TaxicabEquilateral/Midset.lean}, \lean{LowDimensional.lean} & Lean~4.36 verified \\
+    Propositions~\ref{prop:obstacle}, \ref{prop:four-slot}, \ref{prop:two-span}, \ref{prop:anti-cluster}; Theorems~\ref{thm:picone}, \ref{thm:ndim}, \ref{thm:kblock}
+      & Sections~\ref{sec:obstacle}--\ref{sec:ndim} & Proof for review \\
+    Tables~\ref{tab:slack-audit}--\ref{tab:psd}, Figure~\ref{fig:ladder}
+      & \texttt{analysis/\allowbreak analyze\_dim7\_barrier.py} & Grid scan / LB \\
+    Table~\ref{tab:picone-disc}, Figure~\ref{fig:picone-n7}(A)
+      & \texttt{ndim\_barrier.rs}, \texttt{results.json} (Module~1) & Duality-cert.\ SDP \\
+    Table~\ref{tab:picone-cont}
+      & \texttt{ndim\_barrier.rs}, \texttt{results.json} (Module~1) & Discretized check \\
+    Table~\ref{tab:ndim-bounds}, $n = 7, m = 16$ scan, Figure~\ref{fig:ndim-landscape}(A)
+      & \texttt{ndim\_barrier.rs}, \texttt{results.json} (Module~2) & Uncert.\ grid scan \\
+    Table~\ref{tab:kblock-phase}, Figure~\ref{fig:ndim-landscape}(B)
+      & \texttt{ndim\_barrier.rs}, \texttt{results.json} (Module~3) & Analytic + matrix check ($n \le 30$) \\
+    Tables~\ref{tab:n7-multi}--\ref{tab:n7-tv-k2}, Figure~\ref{fig:picone-n7}(B)
+      & \texttt{ndim\_barrier.rs}, \texttt{results.json} (Module~4) & Heuristic swap LB \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Reproducibility.}
+The manifest \texttt{paper/verification.json} records SHA-256 digests and
+toolchain pins. All numerical tables and figures are reproduced by the Python
+and Rust engines, and the Lean checks run via:
+\begin{verbatim}
+python3 analysis/analyze_dim7_barrier.py
+cd analysis/ndim_barrier
+rustc -O src/ndim_barrier.rs -o bin/ndim_barrier
+./bin/ndim_barrier
+python3 render_figures.py
+cd ../..
+./scripts/lean_queue.sh build
+./scripts/lean_queue.sh audit
+python3 scripts/test_audit.py
+python3 scripts/lint_project.py
+\end{verbatim}
+
+\paragraph{AI assistance and attribution.}
+The Lean~4.36 analytic proofs for dimensions $2$ through $6$ are adapted from
+Drew Gallinger's Apache-2.0 repository
+\texttt{kusnerl1-lean}~\cite{gallinger2026lean}
+accompanying~\cite{gallinger2026}. Antigravity (Google DeepMind) assisted with
+porting those proofs to \texttt{TaxicabEquilateral}, exploring the
+dimension-7 and general-dimension barriers numerically and analytically,
+drafting this paper, and conducting independent automated review passes.
+Independent human review remains pending.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}

@@ -1,0 +1,40 @@
+{
+  "norm_exponent": 1,
+  "upper_bound_instances": [
+    [
+      2,
+      5
+    ],
+    [
+      3,
+      7
+    ],
+    [
+      4,
+      9
+    ]
+  ],
+  "description": "Untrusted CNF and LRAT artifacts; Lean reconstructs the proof and verifies the geometric input clauses.",
+  "sha256": {
+    "certificates/equilateral/four-00.lrat": "74143ca66af2eefa2617dc01caf58a8e7403440c8d2f4d7b2b8bc175a657ce38",
+    "certificates/equilateral/four-01.lrat": "f74c6e5585fd792a9eee0af2f201e83a52c24fd20c3c158286f562d5fd02a669",
+    "certificates/equilateral/four-02.lrat": "0575fd1bb18c8b16bc1c2952958c7f2351b5a3d04d9fc04f70f2faf5b3b6cb7e",
+    "certificates/equilateral/four-03.lrat": "4e7d92dfd678a919dd9170296d1036f7502d4ea60fcbc45c733add4311b10357",
+    "certificates/equilateral/four-04.lrat": "eff240ff2933a09122211c6ded8a0dbe5311996fdea36e1ca549797143c074f9",
+    "certificates/equilateral/four-05.lrat": "04b75868d53d7479e0c6daffa6b121310096bce9ffdb088a8ceb3ba4875be3e9",
+    "certificates/equilateral/four-06.lrat": "b0ee1be424b04e7b2c53c10663ed055cc6610e503238f4f14cf5bb8792a23fa2",
+    "certificates/equilateral/four-07.lrat": "32b00dd68a8d0c724b3ce3f06b8162b5fd542f08af82ad8b66422063e50fdeb6",
+    "certificates/equilateral/four-08.lrat": "2b62da5590c3caf255604d6476049ddfb23a53b26d408ddc2782fc39f16ca92f",
+    "certificates/equilateral/four-09.lrat": "f425d76c892ddd6f08c0c0cba47cb09e47260aa6bd5297930aa67252ce06d66b",
+    "certificates/equilateral/four-10.lrat": "8adf9605f5dc3ab7c48b94887a9a13e1cf2c1a6d1dcc0ec14ac053b114487116",
+    "certificates/equilateral/four.cnf": "28c7608d471dea57ff70ea473762c1e4c37bebddbe1e81e3fe1d3466efc16b72",
+    "certificates/equilateral/four.json": "bb9acfdd895760ec95ec0f529491f4d598dd9aaedde0cfa2709a2c18c8f9c7fe",
+    "certificates/equilateral/three.cnf": "4fc46c1917cf095934faf5e423871a4070e81b6e064bd893760902251bfa6b93",
+    "certificates/equilateral/three.json": "6d5f7439139f91523481d38fa6e4915a29de9add99e4d4fd2780244c7cc7e85f",
+    "certificates/equilateral/three.lrat": "42ac60fcea13a8d325c6121649c700b2ce4a67b14ec854863363583fa154df69",
+    "certificates/equilateral/two.cnf": "ac94f87786b7a3ccad7b37482423187ef70ccd49b21ac6ac23fea9db95c901e7",
+    "certificates/equilateral/two.json": "962af97af13f88375fc95832f9b1309dfefa416fc111878674b3cd838ac564e5",
+    "certificates/equilateral/two.lrat": "9534bb5687d23f170a249f504d0831b55a35a4007459a7d82cdd65d2b645f62c",
+    "scripts/equilateral_certificates.py": "901063375166f8bf408143384c69be1dabb78ce431c23171e5b7a1e1a391dc65"
+  }
+}

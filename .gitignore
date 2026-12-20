@@ -1,0 +1,7 @@
+.lake/
+.cache/
+paper/build/
+analysis/ndim_barrier/bin/
+analysis/ndim_barrier/build/
+**/__pycache__/
+*.pyc

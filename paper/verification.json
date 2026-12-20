@@ -1,0 +1,37 @@
+{
+  "draft_status": "Research draft for independent human review; no upper bound is claimed for dimension seven.",
+  "standalone_audit_status": "verified",
+  "source_date_epoch": 1797794358,
+  "lean_toolchain": "leanprover/lean4:v4.36.0-rc2",
+  "mathlib_commit": "cbe1882f5b62496bdfc6bbe540a2b3f2db852440",
+  "checks": {
+    "lean_modules": 39,
+    "lake_build": "passed (0 warnings)",
+    "lake_build_jobs": 7162,
+    "lrat_dim4_input_clauses": 31485,
+    "lrat_dim4_propositions": 8226,
+    "axiom_audit": "passed (propext, Classical.choice, Quot.sound only)",
+    "project_declarations_audited": 69663,
+    "outside_project_namespace": 27,
+    "environment_linters_passed": 15,
+    "source_style": "passed (0 issues across all 39 modules)",
+    "audit_rejection_controls": "passed (all 4 negative probes)",
+    "equilateral_certificates_check": "passed",
+    "equilateral_certificates_negative_probes": "passed (both negative LRAT probes)",
+    "ndim_barrier_rustc_O_warnings": 0,
+    "ndim_barrier_max_sdp_gap": 8.915e-12,
+    "ndim_barrier_max_lmax_excess": 4.44e-16
+  },
+  "source_files": {
+    "TaxicabEquilateral/HigherDimensional.lean": "468ca42f8b732eac8bfa7874e3c4fb992037dc0af4071e9c6e4008995d3ad764",
+    "certificates/equilateral/four.json": "bb9acfdd895760ec95ec0f529491f4d598dd9aaedde0cfa2709a2c18c8f9c7fe",
+    "analysis/analyze_dim7_barrier.py": "988f98e69b3cf9dbed75ce139b814e9128f6256739b2784abf78d8c7bdad35ad",
+    "analysis/ndim_barrier/src/ndim_barrier.rs": "dfeb8298729f5ebc5bff593af3affb5b12503c3f80795bacb6b690c32b054f85",
+    "analysis/ndim_barrier/results.json": "4484ec19fa461ed029734a0afaffc1958ea7fbdfc18f4062428d69a0c90e07e9"
+  },
+  "tex_engine_tested": "Tectonic 0.17.0",
+  "tex_bundle_url": "https://data1.fullyjustified.net/tlextras-2022.0r0.tar",
+  "upstream_attribution": "Analytic proofs for dimensions 2 through 6 adapted from Drew Gallinger's Apache-2.0 repository kusner-l1/kusnerl1-lean (DOI: 10.5281/zenodo.22984024).",
+  "ai_assistance": "Antigravity (Google DeepMind) assisted with porting the Lean 4.36 proofs, symbolic and numerical barrier exploration, manuscript drafting, and independent automated review passes.",
+  "human_review": "pending"
+}

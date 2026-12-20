@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    env:
+      LEAN_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          build: 'true'
+          test: 'false'
+          lint: 'false'
+      - name: Audit proof dependencies
+        run: lake env lean scripts/Audit.lean
+      - name: Check audit coverage and rejection controls
+        run: python3 scripts/test_audit.py
+      - name: Check equilateral certificate inputs and hashes
+        run: python3 scripts/equilateral_certificates.py --check
+      - name: Check equilateral certificate rejection controls
+        run: python3 scripts/test_equilateral_certificates.py
+      - name: Lint declarations
+        run: python3 scripts/lint_project.py
+      - name: Lint source style
+        run: >-
+          lake exe lint-style
+          TaxicabEquilateral
+          TaxicabEquilateral.Midset
+          TaxicabEquilateral.Basic
+          TaxicabEquilateral.OrderConstraints
+          TaxicabEquilateral.CoordinateReduction
+          TaxicabEquilateral.FourPoint
+          TaxicabEquilateral.GeneratedDocumentation
+          TaxicabEquilateral.SatCertificate
+          TaxicabEquilateral.Certificate
+          TaxicabEquilateral.Certificates.Two
+          TaxicabEquilateral.Certificates.Three
+          TaxicabEquilateral.Certificates.FourProof00
+          TaxicabEquilateral.Certificates.FourProof01
+          TaxicabEquilateral.Certificates.FourProof02
+          TaxicabEquilateral.Certificates.FourProof03
+          TaxicabEquilateral.Certificates.FourProof04
+          TaxicabEquilateral.Certificates.FourProof05
+          TaxicabEquilateral.Certificates.FourProof06
+          TaxicabEquilateral.Certificates.FourProof07
+          TaxicabEquilateral.Certificates.FourProof08
+          TaxicabEquilateral.Certificates.FourProof09
+          TaxicabEquilateral.Certificates.FourProof10
+          TaxicabEquilateral.Certificates.Four
+          TaxicabEquilateral.LowDimensional
+          TaxicabEquilateral.Analytic.Clipping
+          TaxicabEquilateral.Analytic.Energy
+          TaxicabEquilateral.Analytic.Cuts
+          TaxicabEquilateral.Analytic.CoordinateTest
+          TaxicabEquilateral.Analytic.Dirichlet
+          TaxicabEquilateral.Analytic.TestFunctions
+          TaxicabEquilateral.Analytic.EndpointTest
+          TaxicabEquilateral.Analytic.Scalar
+          TaxicabEquilateral.Analytic.SpanTest
+          TaxicabEquilateral.Analytic.CoordinateBounds
+          TaxicabEquilateral.Analytic.Accounting
+          TaxicabEquilateral.Analytic.ResidualAccounting
+          TaxicabEquilateral.Analytic.Averaging
+          TaxicabEquilateral.Analytic.ScalarReduction
+          TaxicabEquilateral.HigherDimensional
+      - name: Syntax-check Python analysis script
+        run: python3 -m py_compile analysis/analyze_dim7_barrier.py
+      - name: Compile Rust dimension-seven barrier tool
+        run: rustc -O analysis/ndim_barrier/src/ndim_barrier.rs -o /tmp/ndim_barrier
