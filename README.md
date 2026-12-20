@@ -218,6 +218,12 @@ multiply-defined label.
 Released under the [Apache License, Version 2.0](LICENSE).
 
 - **Author:** Josh Fitzhugh (2026).
+- **Provenance (`FitzhughFarnsworth`):** The `TaxicabEquilateral/Midset.lean`
+  helper, the `d <= 4` finite-order SAT/LRAT certificate pipeline, and the
+  `Audit.lean` / `lint_project.py` verification harness were extracted from the
+  author's Apache-2.0 repository
+  [`speadskater/FitzhughFarnsworth`](https://github.com/speadskater/FitzhughFarnsworth)
+  into this standalone package.
 - **Upstream attribution:** The 14 analytic proof modules under
   `TaxicabEquilateral/Analytic/` and the bridge in
   `TaxicabEquilateral/HigherDimensional.lean` are adapted from Drew Gallinger's

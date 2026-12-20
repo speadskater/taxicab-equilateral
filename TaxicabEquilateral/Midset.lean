@@ -17,6 +17,9 @@ set, whereas the midset of two empty sets is the whole space.
 
 Isometries preserve midsets after taking a preimage. Surjective isometries,
 packaged as isometry equivalences, preserve their images as well.
+
+Extracted from `FitzhughFarnsworth`
+(`https://github.com/speadskater/FitzhughFarnsworth`).
 -/
 
 @[expose] public section

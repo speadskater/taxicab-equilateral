@@ -24,9 +24,12 @@ equilateralDimension d = 2 * d           (1 ≤ d ≤ 6).
 
 In particular, `equilateralDimension 5 = 10` and `equilateralDimension 6 = 12`.
 
-- `TaxicabEquilateral.Midset` provides generic `Metric.midset` lemmas.
+- `TaxicabEquilateral.Midset` provides generic `Metric.midset` lemmas
+  (extracted from `FitzhughFarnsworth`:
+  `https://github.com/speadskater/FitzhughFarnsworth`).
 - `TaxicabEquilateral.LowDimensional` proves the sharp bounds for `1 ≤ d ≤ 4`
-  via kernel-reconstructed finite order certificates (`Certificates.*`).
+  via kernel-reconstructed finite order certificates (`Certificates.*`,
+  extracted from `FitzhughFarnsworth`).
 - `TaxicabEquilateral.HigherDimensional` bridges the analytic proof in
   `TaxicabEquilateral.Analytic.*` (adapted from Drew Gallinger's Apache-2.0
   formalization `kusnerl1-lean`) to `ExistsConfiguration`, `finset_card_le_six`,

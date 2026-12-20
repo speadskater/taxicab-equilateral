@@ -25,6 +25,12 @@ Gallinger's Apache-2.0 formalization
 [`kusnerl1-lean`](https://github.com/kusner-l1/kusnerl1-lean) accompanying the
 preprint [Kusner's Conjecture in ℓ₁⁵ and ℓ₁⁶](https://doi.org/10.5281/zenodo.22984024).
 
+The `Midset.lean` helper, low-dimensional (`d <= 4`) SAT/LRAT certificate
+pipeline, and `Audit.lean` / `lint_project.py` verification harness were
+extracted from the author's Apache-2.0 repository
+[`FitzhughFarnsworth`](https://github.com/speadskater/FitzhughFarnsworth) into
+this standalone package.
+
 ## Mathematical scope and sources
 
 The cardinality bounds in dimensions three and four are established results:

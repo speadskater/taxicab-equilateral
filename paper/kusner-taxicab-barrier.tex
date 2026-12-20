@@ -343,9 +343,10 @@ single exclusion rules out $2n + 1$ equilateral points for all $2 \le n \le 6$.
 
 We ported all $14$ analytic modules into the standalone
 \texttt{TaxicabEquilateral} library using \texttt{Space} (\texttt{PiLp 1}) and
-\texttt{IsEquilateral} under Lean~\texttt{v4.36.0-rc2} and
-mathlib~\texttt{cbe1882f}, adapting deprecated lemmas and removing redundant
-\texttt{DecidableEq} assumptions and unused parameters. The bridge module
+\texttt{IsEquilateral} under Lean~\texttt{v4.36.0-rc2}~\cite{moura2021lean4}
+and mathlib~\texttt{cbe1882f}~\cite{mathlib2020}, adapting deprecated lemmas
+and removing redundant \texttt{DecidableEq} assumptions and unused parameters.
+The bridge module
 \lean{TaxicabEquilateral/HigherDimensional.lean} lifts the finite exclusion to
 arbitrary (not a priori finite) equilateral subsets via \texttt{Set.encard},
 proving \lean{equilateralDimension_five : equilateralDimension 5 = 10} and
@@ -353,7 +354,11 @@ proving \lean{equilateralDimension_five : equilateralDimension 5 = 10} and
 low-dimensional linear resolution asymmetric tautology (LRAT)-certified
 results ($n \le 4$) built on \lean{TaxicabEquilateral.Midset} and its sibling
 modules (with \lean{TaxicabEquilateral.Certificates.four} checking $31{,}485$
-geometric input clauses and $8{,}226$ propositions). Across all $39$ Lean
+geometric input clauses and $8{,}226$ propositions). The \texttt{Midset}
+helper, low-dimensional ($n \le 4$) SAT/LRAT certificate pipeline, and
+\texttt{Audit.lean} / \texttt{lint\_project.py} verification harness were
+extracted from the author's \texttt{FitzhughFarnsworth}
+repository~\cite{fitzhugh2026ff}. Across all $39$ Lean
 modules, \texttt{lake build} completes in $7{,}162$ jobs with zero warnings,
 and the axiom audit clears all $69{,}663$ project declarations ($27$ outside
 the project namespace) using solely \texttt{propext},
@@ -1203,7 +1208,9 @@ While Sections~\ref{sec:verified}--\ref{sec:barrier} use $1$-based point
 indexing $1, \ldots, m$ with prefix masses
 $t_{j,k} = \sum_{i \le k} \mu_{\pi_j(i)}$, Section~\ref{sec:ndim} and the
 accompanying Rust engine switch to $0$-based indexing $0, \ldots, m - 1$ with
-prefix masses $t_k = \sum_{i < k} \mu_i$ ($t_0 = 0$, $t_m = T$). Throughout,
+prefix masses $t_k = \sum_{i < k} \mu_i$ ($t_0 = 0$, $t_m = T$). Our exact
+duality argument uses the classical Picone identity~\cite{picone1910} in both
+discrete and continuous forms. Throughout,
 $I_{m-1}$ denotes the identity operator on the $(m - 1)$-dimensional subspace
 $u^\perp$ where $u_i = \sqrt{\mu_i / T}$; in this coordinate representation,
 every rank-1 dual matrix $X = w w^\top$ ($w \perp u$) corresponds directly to
@@ -2104,10 +2111,13 @@ python3 scripts/lint_project.py
 \end{verbatim}
 
 \paragraph{AI assistance and attribution.}
-The Lean~4.36 analytic proofs for dimensions $2$ through $6$ are adapted from
-Drew Gallinger's Apache-2.0 repository
+The Lean~4.36~\cite{moura2021lean4,mathlib2020} analytic proofs for dimensions
+$2$ through $6$ are adapted from Drew Gallinger's Apache-2.0 repository
 \texttt{kusnerl1-lean}~\cite{gallinger2026lean}
-accompanying~\cite{gallinger2026}. Antigravity (Google DeepMind) assisted with
+accompanying~\cite{gallinger2026}. The \texttt{Midset} helper, low-dimensional
+($n \le 4$) SAT/LRAT certificate pipeline, and verification harness originate
+from the author's Apache-2.0 \texttt{FitzhughFarnsworth}
+repository~\cite{fitzhugh2026ff}. Antigravity (Google DeepMind) assisted with
 porting those proofs to \texttt{TaxicabEquilateral}, exploring the
 dimension-7 and general-dimension barriers numerically and analytically,
 drafting this paper, and conducting independent automated review passes.
